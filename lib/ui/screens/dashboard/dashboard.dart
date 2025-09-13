@@ -1,0 +1,123 @@
+import 'package:app/helper/set_notification_bar_color.dart';
+import 'package:app/ui/screens/account/account_screen.dart';
+import 'package:app/ui/screens/homescreen/home_screen.dart';
+import 'package:app/ui/screens/paybill/paybill_screen.dart';
+import 'package:app/utils/color_constant.dart';
+import 'package:app/utils/images.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+class Dashboard extends StatefulWidget {
+  const Dashboard({super.key, this.initialIndex = 0});
+
+  final int initialIndex;
+
+  @override
+  State<Dashboard> createState() => _DashboardState();
+}
+
+class _DashboardState extends State<Dashboard> {
+  int _selectedIndex = 0;
+
+  final List<Widget> _screens = [HomeScreen(), const PayBillScreen(), HomeScreen(), const PayBillScreen(), const AccountScreen()];
+
+  @override
+  void initState() {
+    super.initState();
+    setNotificationBarColor(Colors.black);
+    _selectedIndex = widget.initialIndex;
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var selectedColor = ColorResources.appColorOrage;
+
+    return Scaffold(
+      body: _screens[_selectedIndex],
+
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          setState(() {
+            _selectedIndex = 1; // Pay Bill screen
+          });
+        },
+        backgroundColor: Colors.transparent, // remove solid background
+        elevation: 6,
+        shape: const CircleBorder(),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: ColorResources.appColor,
+            // gradient: const LinearGradient(
+            //   colors: [ColorResources.appColorGreen, ColorResources.appColorOrage], // purple → blue
+            //   begin: Alignment.topLeft,
+            //   end: Alignment.bottomRight,
+            // ),
+            shape: BoxShape.circle,
+          ),
+          child: Container(
+            width: 60,
+            height: 60,
+            alignment: Alignment.center,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.receipt_long, color: Colors.white, size: 20),
+                const SizedBox(height: 2),
+                Text(
+                  "Pay Bill",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white, letterSpacing: 0.5),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+
+      // Bottom Navigation Bar
+      bottomNavigationBar: BottomNavigationBar(
+        backgroundColor: Colors.white,
+        currentIndex: _selectedIndex,
+        onTap: (index) {
+          _onItemTapped(index);
+        },
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: selectedColor,
+        unselectedItemColor: Colors.grey,
+        showUnselectedLabels: true,
+        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal),
+        items: [
+          BottomNavigationBarItem(
+            icon: Image.asset(Images.home, height: 22, color: _selectedIndex == 0 ? selectedColor : Colors.grey),
+            label: "HOME",
+          ),
+          BottomNavigationBarItem(
+            icon: Image.asset(Images.crown, height: 22, color: _selectedIndex == 1 ? selectedColor : Colors.grey),
+            label: "PRIME",
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.circle, color: Colors.transparent),
+            label: "",
+          ),
+          BottomNavigationBarItem(
+            icon: Image.asset(Images.sponsor, height: 22, color: _selectedIndex == 3 ? selectedColor : Colors.grey),
+            label: "INVESTOR",
+          ),
+          BottomNavigationBarItem(
+            icon: Image.asset(Images.user, height: 22, color: _selectedIndex == 4 ? selectedColor : Colors.grey),
+            label: "ACCOUNT",
+          ),
+        ],
+      ),
+    );
+  }
+}
