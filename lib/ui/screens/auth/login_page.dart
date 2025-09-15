@@ -46,144 +46,152 @@ class _LoginPageState extends State<LoginPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return Stack(
-              children: [
-                /// Top Section: Logo & Mascot
-                SizedBox(
-                  height: size.height * 0.6,
-                  child: Column(
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Stack(
                     children: [
-                      const SizedBox(height: 20),
+                      /// Top Section: Logo & Mascot
+                      SizedBox(
+                        height: MediaQuery.sizeOf(context).height * 0.67,
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 20),
 
-                      /// Responsive Logo
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight: size.height * 0.3, // Max 30% of screen height
-                            minHeight: 80, // Min 80px on small screens
-                          ),
-                          child: Image.asset(Images.appLogo, fit: BoxFit.contain),
+                            /// Responsive Logo
+                            Flexible(
+                              flex: 2,
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(maxHeight: size.height * 0.25, minHeight: 80),
+                                  child: Image.asset(Images.appLogoCropped, fit: BoxFit.contain, scale: 4),
+                                ),
+                              ),
+                            ),
+                            // const Spacer(),
+
+                            /// Responsive Mascot
+                            Flexible(
+                              flex: 3,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 40),
+                                child: Center(
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(maxHeight: size.height * 0.25, minHeight: 150),
+                                    child: Image.asset(Images.mascot, fit: BoxFit.contain, scale: 4),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const Spacer(),
 
-                      /// Responsive Mascot
-                      Padding(
-                        padding: EdgeInsets.only(bottom: size.height * 0.15),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(maxHeight: size.height * 0.25, minHeight: 150),
-                            child: Image.asset(Images.mascot, fit: BoxFit.contain),
+                      /// Bottom Section: Card
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -2))],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              /// Welcome Text
+                              Row(
+                                children: [
+                                  Text(
+                                    "Welcome ",
+                                    style: TextStyle(fontSize: 20 * textScale, fontWeight: FontWeight.bold),
+                                  ),
+                                  Text("👋", style: TextStyle(fontSize: 20 * textScale)),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+
+                              Text(
+                                "With a valid email, you can get discounts and our other services",
+                                style: TextStyle(fontSize: 14 * textScale, color: Colors.grey),
+                              ),
+                              const SizedBox(height: 20),
+
+                              /// Country selector + Email field
+                              Row(
+                                children: [
+                                  Container(
+                                    height: 48,
+                                    width: 60,
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: Colors.grey.shade400),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Center(child: Text("🇮🇳", style: TextStyle(fontSize: 22))),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: emailController,
+                                      style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14),
+                                      decoration: InputDecoration(
+                                        hintText: "Enter your email",
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: BorderSide(color: Colors.grey.shade400, width: 1),
+                                        ),
+                                        focusedBorder: const OutlineInputBorder(
+                                          borderRadius: BorderRadius.all(Radius.circular(10)),
+                                          borderSide: BorderSide(color: Color(0xFFE97216), width: 2),
+                                        ),
+                                      ),
+                                      keyboardType: TextInputType.emailAddress,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+
+                              /// Continue Button
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: isEmailValid ? ColorResources.appColorBlue : Colors.grey.shade400,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    elevation: 0,
+                                  ),
+                                  onPressed: isEmailValid
+                                      ? () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(builder: (context) => RegistrationPage(emailAddress: emailController.text)),
+                                          );
+                                        }
+                                      : null,
+                                  child: Text(
+                                    "Continue",
+                                    style: TextStyle(fontSize: 16 * textScale, fontWeight: FontWeight.bold, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-
-                /// Bottom Section: Card
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    width: double.infinity,
-                    constraints: BoxConstraints(maxHeight: size.height * 0.45),
-                    padding: const EdgeInsets.all(20),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                      boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -2))],
-                    ),
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          /// Welcome Text
-                          Row(
-                            children: [
-                              Text(
-                                "Welcome ",
-                                style: TextStyle(fontSize: 20 * textScale, fontWeight: FontWeight.bold),
-                              ),
-                              Text("👋", style: TextStyle(fontSize: 20 * textScale)),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-
-                          Text(
-                            "With a valid email, you can get discounts and our other services",
-                            style: TextStyle(fontSize: 14 * textScale, color: Colors.grey),
-                          ),
-                          const SizedBox(height: 20),
-
-                          /// Country selector + Email field
-                          Row(
-                            children: [
-                              Container(
-                                height: 48,
-                                width: 60,
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: Colors.grey.shade400),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Center(child: Text("🇮🇳", style: TextStyle(fontSize: 22))),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: TextField(
-                                  controller: emailController,
-                                  style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14),
-                                  decoration: InputDecoration(
-                                    hintText: "Enter your email",
-                                    filled: true,
-                                    fillColor: Colors.white,
-                                    contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide: BorderSide(color: Colors.grey.shade400, width: 1),
-                                    ),
-                                    focusedBorder: const OutlineInputBorder(
-                                      borderRadius: BorderRadius.all(Radius.circular(10)),
-                                      borderSide: BorderSide(color: Color(0xFFE97216), width: 2),
-                                    ),
-                                  ),
-                                  keyboardType: TextInputType.emailAddress,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-
-                          /// Continue Button
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: isEmailValid ? ColorResources.appColorBlue : Colors.grey.shade400,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                elevation: 0,
-                              ),
-                              onPressed: isEmailValid
-                                  ? () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(builder: (context) => RegistrationPage(emailAddress: emailController.text)),
-                                      );
-                                    }
-                                  : null,
-                              child: Text(
-                                "Continue",
-                                style: TextStyle(fontSize: 16 * textScale, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             );
           },
         ),

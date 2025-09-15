@@ -11,4 +11,7 @@ class Images {
   static const String nearRestaurant = "assets/images/near_rest.png";
   static const String dinnerTable = "assets/images/dinner-table.png";
   static const String walkInHotel = "assets/images/restaurant_walkIn.png";
+  static const String facebook = "assets/images/facebook.png";
+  static const String instagram = "assets/images/social.png";
+  static const String whatsapp = "assets/images/whatsapp.png";
 }

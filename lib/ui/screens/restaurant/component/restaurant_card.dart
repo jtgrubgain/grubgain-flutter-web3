@@ -22,7 +22,7 @@ class RestaurantCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 220,
-      margin: const EdgeInsets.only(right: 12),
+      margin: const EdgeInsets.only(right: 12, bottom: 5),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),

@@ -19,7 +19,7 @@ class Dashboard extends StatefulWidget {
 class _DashboardState extends State<Dashboard> {
   int _selectedIndex = 0;
 
-  final List<Widget> _screens = [HomeScreen(), const PayBillScreen(), HomeScreen(), const PayBillScreen(), const AccountScreen()];
+  final List<Widget> _screens = [HomeScreen(), PayBillScreen(), HomeScreen(), PayBillScreen(), const AccountScreen()];
 
   @override
   void initState() {
@@ -43,9 +43,7 @@ class _DashboardState extends State<Dashboard> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          setState(() {
-            _selectedIndex = 1; // Pay Bill screen
-          });
+          Navigator.push(context, MaterialPageRoute(builder: (context) => PayBillScreen()));
         },
         backgroundColor: Colors.transparent, // remove solid background
         elevation: 6,

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "85021090008",
+    "project_id": "grubgain-7e419",
+    "storage_bucket": "grubgain-7e419.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:85021090008:android:c780220791c85b9809f7ad",
+        "android_client_info": {
+          "package_name": "com.grubgain.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCBKwJsMEmIcq5iKWzCDEheTZweLJIyMsM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

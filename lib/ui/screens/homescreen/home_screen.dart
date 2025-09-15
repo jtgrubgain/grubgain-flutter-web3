@@ -1,3 +1,8 @@
+import 'package:app/helper/sized_box.dart';
+import 'package:app/ui/screens/homescreen/components/category_card_widget.dart';
+import 'package:app/ui/screens/homescreen/components/community_widget.dart';
+import 'package:app/ui/screens/homescreen/components/home_banner_widgetd.dart';
+import 'package:app/ui/screens/homescreen/components/location_dropdown.dart';
 import 'package:app/ui/screens/restaurant/component/restaurant_card.dart';
 import 'package:app/ui/screens/restaurant/restaurant_list_screen.dart';
 import 'package:app/utils/color_constant.dart';
@@ -59,29 +64,18 @@ class HomeScreen extends StatelessWidget {
                             // Compact My Location + Location Row
                             Row(
                               children: [
-                                const Icon(Icons.location_on, color: Colors.white, size: 22),
-                                const SizedBox(width: 6),
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: const [
-                                      Text(
-                                        "My Location",
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.white70),
-                                      ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        "Kalyan, Thane Region",
-                                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
+                                  child: LocationSelector(
+                                    locations: ["Kalyan", "Thane", "Dombivli", "Ulhasnagar"],
+                                    onLocationSelected: (location) {
+                                      print("Selected Location: $location");
+                                    },
                                   ),
                                 ),
-                                const Icon(Icons.keyboard_arrow_down, color: Colors.white),
 
-                                const Spacer(),
+                                10.widthBox,
 
+                                // const Spacer(),
                                 OutlinedButton(
                                   style: OutlinedButton.styleFrom(
                                     side: const BorderSide(color: Colors.white, width: 1),
@@ -148,15 +142,42 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               SizedBox(
-                // height: 100,
+                height: 120,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _categoryCard("Walk-In", "Upto 40% Off", Images.walkInHotel, borderColor: ColorResources.appColorOrage),
-                    _categoryCard("Prime Dining", "Min. 25% Off", Images.dinnerTable, borderColor: ColorResources.appColorBlue),
-                    _categoryCard("Near Me", "Explore & Dine", Images.nearRestaurant, borderColor: ColorResources.appColorGreen),
+                    CategoryCardWidget(
+                      title: "Walk-In",
+                      subtitle: "Upto 40% Off",
+                      imagePath: Images.walkInHotel,
+                      borderColor: ColorResources.appColorOrage,
+                    ),
+                    CategoryCardWidget(
+                      title: "Prime Dining",
+                      subtitle: "Min. 25% Off",
+                      imagePath: Images.dinnerTable,
+                      borderColor: ColorResources.appColorBlue,
+                    ),
+                    CategoryCardWidget(
+                      title: "Near Me",
+                      subtitle: "Explore & Dine",
+                      imagePath: Images.nearRestaurant,
+                      borderColor: ColorResources.appColorGreen,
+                    ),
                   ],
                 ),
+              ),
+
+              const SizedBox(height: 20),
+
+              BannerView(
+                imageUrls: [
+                  "https://images.squarespace-cdn.com/content/v1/53b839afe4b07ea978436183/1daa9086-0f1d-4d65-86b5-4a15a36d08d4/traditional-food-around-the-world-Travlinmad.jpg",
+                  "https://www.shutterstock.com/image-vector/pepperoni-cheese-pizza-banner-ads-260nw-1519934609.jpg",
+                  "https://img.freepik.com/free-psd/restaurant-banner-template-with-photo_23-2149010535.jpg?semt=ais_hybrid&w=740&q=80",
+                ],
+
+                height: 100,
               ),
 
               const SizedBox(height: 20),
@@ -179,7 +200,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               SizedBox(
-                height: 250,
+                height: 240,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -197,50 +218,12 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
               ),
+
+              20.heightBox,
+              CommunityWidget(),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  static Widget _categoryCard(
-    String title,
-    String subtitle,
-    String imagePath, {
-    Color borderColor = Colors.grey, // default border color
-  }) {
-    return Container(
-      width: 100,
-      height: 100,
-      margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.only(top: 10, right: 5, left: 5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 6, offset: const Offset(0, 3))],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween, // push image to bottom
-        children: [
-          Column(
-            children: [
-              Text(
-                title,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-          Image.asset(imagePath, height: 40, fit: BoxFit.contain),
-        ],
       ),
     );
   }

@@ -1,7 +1,10 @@
+import 'package:app/helper/sized_box.dart';
 import 'package:app/ui/screens/dashboard/dashboard.dart';
+import 'package:app/ui/screens/location_picker/location_picker.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key, required this.emailAddress});
@@ -12,22 +15,21 @@ class RegistrationPage extends StatefulWidget {
 }
 
 class _RegistrationPageState extends State<RegistrationPage> {
-  final TextEditingController firstNameController = TextEditingController();
-  final TextEditingController lastNameController = TextEditingController();
-  final TextEditingController mobileController = TextEditingController();
-  final TextEditingController addressLine1Controller = TextEditingController();
-  final TextEditingController cityController = TextEditingController();
-  final TextEditingController stateController = TextEditingController();
-  final TextEditingController referralController = TextEditingController();
+  final firstNameController = TextEditingController();
+  final lastNameController = TextEditingController();
+  final mobileController = TextEditingController();
+  final addressLine1Controller = TextEditingController();
+  final cityController = TextEditingController();
+  final stateController = TextEditingController();
+  final referralController = TextEditingController();
 
-  /// Focus nodes
-  final FocusNode firstNameFocus = FocusNode();
-  final FocusNode lastNameFocus = FocusNode();
-  final FocusNode mobileFocus = FocusNode();
-  final FocusNode addressLine1Focus = FocusNode();
-  final FocusNode cityFocus = FocusNode();
-  final FocusNode stateFocus = FocusNode();
-  final FocusNode referralFocus = FocusNode();
+  final firstNameFocus = FocusNode();
+  final lastNameFocus = FocusNode();
+  final mobileFocus = FocusNode();
+  final addressLine1Focus = FocusNode();
+  final cityFocus = FocusNode();
+  final stateFocus = FocusNode();
+  final referralFocus = FocusNode();
 
   @override
   void dispose() {
@@ -49,20 +51,62 @@ class _RegistrationPageState extends State<RegistrationPage> {
     super.dispose();
   }
 
+  InputDecoration _inputDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+
+      labelStyle: GoogleFonts.poppins(fontSize: 14, color: Colors.black54),
+      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: ColorResources.appColorOrage),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      filled: true,
+      fillColor: Colors.grey.shade100,
+    );
+  }
+
+  Future<void> _pickLocation() async {
+    final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => const LocationPickerPage()));
+
+    if (result != null && result is Map) {
+      setState(() {
+        addressLine1Controller.text = result["address"] ?? "";
+        cityController.text = result["city"] ?? "";
+        stateController.text = result["state"] ?? "";
+      });
+
+      debugPrint("Picked Lat: ${result["lat"]}, Lng: ${result["lng"]}");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               /// Logo
-              Center(child: Image.asset(Images.appLogoCropped)),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.rectangle,
+                    borderRadius: BorderRadius.circular(4),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 4))],
+                  ),
+                  child: Image.asset(Images.appLogoCropped, height: 80),
+                ),
+              ),
+              const SizedBox(height: 20),
 
-              /// Email + Flag
+              /// Email + Change
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -70,23 +114,21 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   Flexible(
                     child: Text(
                       widget.emailAddress,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black87),
+                      style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87),
                     ),
                   ),
                   TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    child: const Text(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
                       "CHANGE",
-                      style: TextStyle(color: ColorResources.appColorBlue, fontWeight: FontWeight.bold, fontSize: 12),
+                      style: GoogleFonts.poppins(color: ColorResources.appColorBlue, fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 30),
 
-              /// Form fields
+              /// Name fields
               Row(
                 children: [
                   Expanded(
@@ -95,7 +137,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       focusNode: firstNameFocus,
                       textInputAction: TextInputAction.next,
                       onSubmitted: (_) => FocusScope.of(context).requestFocus(lastNameFocus),
-                      decoration: const InputDecoration(labelText: "First name", border: UnderlineInputBorder()),
+                      decoration: _inputDecoration("First Name"),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -105,22 +147,26 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       focusNode: lastNameFocus,
                       textInputAction: TextInputAction.next,
                       onSubmitted: (_) => FocusScope.of(context).requestFocus(mobileFocus),
-                      decoration: const InputDecoration(labelText: "Last name", border: UnderlineInputBorder()),
+                      decoration: _inputDecoration("Last Name"),
+
+                      textCapitalization: TextCapitalization.words,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
 
+              /// Mobile Number
               TextField(
                 controller: mobileController,
                 focusNode: mobileFocus,
                 keyboardType: TextInputType.phone,
                 maxLength: 10,
-                buildCounter: (context, {required currentLength, required isFocused, required maxLength}) => null,
+                textCapitalization: TextCapitalization.words,
+                buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
                 textInputAction: TextInputAction.next,
                 onSubmitted: (_) => FocusScope.of(context).requestFocus(addressLine1Focus),
-                decoration: const InputDecoration(labelText: "Mobile Number", border: UnderlineInputBorder()),
+                decoration: _inputDecoration("Mobile Number"),
               ),
               const SizedBox(height: 16),
 
@@ -128,9 +174,10 @@ class _RegistrationPageState extends State<RegistrationPage> {
               TextField(
                 controller: addressLine1Controller,
                 focusNode: addressLine1Focus,
+                textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 onSubmitted: (_) => FocusScope.of(context).requestFocus(cityFocus),
-                decoration: const InputDecoration(labelText: "Address Line 1", border: UnderlineInputBorder()),
+                decoration: _inputDecoration("Address Line 1"),
               ),
               const SizedBox(height: 16),
 
@@ -138,9 +185,10 @@ class _RegistrationPageState extends State<RegistrationPage> {
               TextField(
                 controller: cityController,
                 focusNode: cityFocus,
+                textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 onSubmitted: (_) => FocusScope.of(context).requestFocus(stateFocus),
-                decoration: const InputDecoration(labelText: "City", border: UnderlineInputBorder()),
+                decoration: _inputDecoration("City"),
               ),
               const SizedBox(height: 16),
 
@@ -149,18 +197,26 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 controller: stateController,
                 focusNode: stateFocus,
                 textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.words,
                 onSubmitted: (_) => FocusScope.of(context).requestFocus(referralFocus),
-                decoration: const InputDecoration(labelText: "State", border: UnderlineInputBorder()),
+                decoration: _inputDecoration("State"),
               ),
               const SizedBox(height: 16),
 
-              /// Country (auto filled as India)
+              /// Country
               TextField(
                 readOnly: true,
-
                 controller: TextEditingController(text: "India"),
-                decoration: const InputDecoration(labelText: "Country", border: UnderlineInputBorder(), hintText: "India"),
+                decoration: _inputDecoration("Country"),
+                textCapitalization: TextCapitalization.words,
               ),
+
+              // 10.heightBox,
+              // TextButton.icon(
+              //   onPressed: _pickLocation,
+              //   icon: const Icon(Icons.location_on, color: Colors.red),
+              //   label: const Text("Pick from Map"),
+              // ),
               const SizedBox(height: 16),
 
               /// Referral Code
@@ -172,24 +228,26 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   FocusScope.of(context).unfocus();
                   _onRegister();
                 },
-                decoration: const InputDecoration(labelText: "Referral Code (optional)", border: UnderlineInputBorder()),
+                decoration: _inputDecoration("Referral Code (Optional)"),
               ),
+
+              // Bottom confirm button
               const SizedBox(height: 30),
 
-              /// Register button
+              /// Register Button
               SizedBox(
                 width: double.infinity,
-                height: 48,
+                height: 50,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ColorResources.appColorBlue,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
                     elevation: 0,
                   ),
                   onPressed: _onRegister,
-                  child: const Text(
+                  child: Text(
                     "REGISTER",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
                 ),
               ),
@@ -203,13 +261,5 @@ class _RegistrationPageState extends State<RegistrationPage> {
   void _onRegister() {
     Navigator.push(context, MaterialPageRoute(builder: (context) => Dashboard()));
     print("Register clicked!");
-    print("First: ${firstNameController.text}");
-    print("Last: ${lastNameController.text}");
-    print("Mobile: ${mobileController.text}");
-    print("Address Line1: ${addressLine1Controller.text}");
-    print("City: ${cityController.text}");
-    print("State: ${stateController.text}");
-    print("Country: India");
-    print("Referral: ${referralController.text}");
   }
 }

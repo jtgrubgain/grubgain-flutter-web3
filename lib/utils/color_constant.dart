@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 class ColorResources {
+  static const Color black = Colors.black;
+  static const Color white = Colors.white;
   static const Color appBgColor = Color.fromRGBO(255, 252, 243, 1);
   static const Color appColorOrage = Color(0xFFE97216);
   static const Color appColor = Color(0xFFE97216);

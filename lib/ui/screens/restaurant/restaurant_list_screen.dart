@@ -1,9 +1,7 @@
 import 'package:app/ui/screens/restaurant/component/restaurant_card.dart';
 import 'package:app/ui/screens/restaurant/restaurant_detail_screen.dart';
+import 'package:app/utils/color_constant.dart';
 import 'package:flutter/material.dart';
-
-// import RestaurantCard from your widget file
-// import 'restaurant_card.dart';
 
 class RestaurantListScreen extends StatefulWidget {
   const RestaurantListScreen({super.key});
@@ -40,43 +38,93 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
     },
   ];
 
+  List<Map<String, String>> filteredRestaurants = [];
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    filteredRestaurants = restaurants; // Initially show all
+  }
+
+  void _filterRestaurants(String query) {
+    final results = restaurants.where((r) {
+      final name = r["name"]!.toLowerCase();
+      final address = r["address"]!.toLowerCase();
+      return name.contains(query.toLowerCase()) || address.contains(query.toLowerCase());
+    }).toList();
+
+    setState(() {
+      filteredRestaurants = results;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text("Restaurants"), centerTitle: true),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(12),
-        scrollDirection: Axis.vertical,
-        itemCount: restaurants.length,
-        itemBuilder: (context, index) {
-          final r = restaurants[index];
-          return GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => RestaurantDetailPage(
-                    name: r["name"]!,
-                    imagePath: r["imagePath"]!,
-                    rating: r["rating"]!,
-                    address: r["address"]!,
-                    offer: r["offer"]!,
-                  ),
-                ),
-              );
-            },
-            child: RestaurantCard(
-              name: r["name"]!,
-              offer: r["offer"]!,
-              address: r["address"]!,
-              distance: r["distance"]!,
-              rating: r["rating"]!,
-              imagePath: r["imagePath"]!,
+      appBar: AppBar(
+        foregroundColor: Colors.white,
+        backgroundColor: ColorResources.appColor,
+        title: const Text("Restaurants"),
+        // centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _filterRestaurants,
+              decoration: InputDecoration(
+                hintText: "Search restaurants...",
+                prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                filled: true,
+                fillColor: Colors.grey.shade100,
+                contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+              ),
             ),
-          );
-        },
+          ),
+        ),
       ),
+      body: filteredRestaurants.isEmpty
+          ? const Center(
+              child: Text("No restaurants found", style: TextStyle(color: Colors.black54)),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: filteredRestaurants.length,
+              itemBuilder: (context, index) {
+                final r = filteredRestaurants[index];
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => RestaurantDetailPage(
+                          name: r["name"]!,
+                          imagePath: r["imagePath"]!,
+                          rating: r["rating"]!,
+                          address: r["address"]!,
+                          offer: r["offer"]!,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: RestaurantCard(
+                      name: r["name"]!,
+                      offer: r["offer"]!,
+                      address: r["address"]!,
+                      distance: r["distance"]!,
+                      rating: r["rating"]!,
+                      imagePath: r["imagePath"]!,
+                    ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
