@@ -1,7 +1,10 @@
+import 'package:app/models/restaurant_list_model.dart';
+import 'package:app/provider/restaurants_provider.dart';
 import 'package:app/ui/screens/restaurant/component/restaurant_card.dart';
 import 'package:app/ui/screens/restaurant/restaurant_detail_screen.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class RestaurantListScreen extends StatefulWidget {
   const RestaurantListScreen({super.key});
@@ -38,21 +41,23 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
     },
   ];
 
-  List<Map<String, String>> filteredRestaurants = [];
+  List<RetaurantItem> filteredRestaurants = [];
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    filteredRestaurants = restaurants; // Initially show all
+    filteredRestaurants = Provider.of<RestaurantsProvider>(context, listen: false).restaurantListModel?.lists ?? []; // Initially show all
   }
 
   void _filterRestaurants(String query) {
-    final results = restaurants.where((r) {
-      final name = r["name"]!.toLowerCase();
-      final address = r["address"]!.toLowerCase();
-      return name.contains(query.toLowerCase()) || address.contains(query.toLowerCase());
-    }).toList();
+    final results =
+        Provider.of<RestaurantsProvider>(context, listen: false).restaurantListModel?.lists?.where((r) {
+          final name = r.restaurantName!.toLowerCase();
+          final address = r.address!.toLowerCase();
+          return name.contains(query.toLowerCase()) || address.contains(query.toLowerCase());
+        }).toList() ??
+        [];
 
     setState(() {
       filteredRestaurants = results;
@@ -98,28 +103,17 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
                 final r = filteredRestaurants[index];
                 return GestureDetector(
                   onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => RestaurantDetailPage(
-                          name: r["name"]!,
-                          imagePath: r["imagePath"]!,
-                          rating: r["rating"]!,
-                          address: r["address"]!,
-                          offer: r["offer"]!,
-                        ),
-                      ),
-                    );
+                    Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantDetailPage(id: r.id)));
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: RestaurantCard(
-                      name: r["name"]!,
-                      offer: r["offer"]!,
-                      address: r["address"]!,
-                      distance: r["distance"]!,
-                      rating: r["rating"]!,
-                      imagePath: r["imagePath"]!,
+                      distance: "",
+                      name: r.restaurantName ?? "",
+                      imagePath: r.image ?? "",
+                      rating: r.rating ?? "",
+                      address: r.address ?? "",
+                      offer: r.offer ?? "",
                     ),
                   ),
                 );

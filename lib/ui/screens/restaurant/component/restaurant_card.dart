@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class RestaurantCard extends StatelessWidget {
@@ -37,8 +38,27 @@ class RestaurantCard extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                child: Image.network(imagePath, height: 140, width: double.infinity, fit: BoxFit.cover),
+                child: CachedNetworkImage(
+                  imageUrl: imagePath,
+                  height: 140,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) => Container(
+                    height: 140,
+                    color: Colors.grey.shade200,
+                    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                  ),
+
+                  fadeInDuration: Duration.zero,
+                  fadeOutDuration: Duration.zero,
+                  errorWidget: (context, url, error) => Container(
+                    height: 140,
+                    color: Colors.grey.shade200,
+                    child: const Icon(Icons.broken_image, size: 40, color: Colors.grey),
+                  ),
+                ),
               ),
+
               Positioned(
                 left: 8,
                 bottom: 8,

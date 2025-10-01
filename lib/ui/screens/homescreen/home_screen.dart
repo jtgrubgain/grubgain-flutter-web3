@@ -1,17 +1,25 @@
 import 'package:app/helper/sized_box.dart';
+import 'package:app/provider/restaurants_provider.dart';
 import 'package:app/ui/screens/homescreen/components/category_card_widget.dart';
 import 'package:app/ui/screens/homescreen/components/community_widget.dart';
 import 'package:app/ui/screens/homescreen/components/home_banner_widgetd.dart';
 import 'package:app/ui/screens/homescreen/components/location_dropdown.dart';
 import 'package:app/ui/screens/restaurant/component/restaurant_card.dart';
+import 'package:app/ui/screens/restaurant/restaurant_detail_screen.dart';
 import 'package:app/ui/screens/restaurant/restaurant_list_screen.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   HomeScreen({super.key});
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
   // Example restaurant data list
   final List<Map<String, String>> restaurants = [
     {
@@ -31,6 +39,16 @@ class HomeScreen extends StatelessWidget {
       "imagePath": "https://b.zmtcdn.com/data/pictures/2/19545382/3849aafaeafdfa733f23f7e70fb608ab_o2_featured_v2.jpg",
     },
   ];
+
+  fetchResturants() async {
+    await Provider.of<RestaurantsProvider>(context, listen: false).restaurantList(context);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    fetchResturants();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -199,24 +217,34 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              SizedBox(
-                height: 240,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: restaurants.length,
-                  itemBuilder: (context, index) {
-                    final restaurant = restaurants[index];
-                    return RestaurantCard(
-                      name: restaurant["name"]!,
-                      offer: restaurant["offer"]!,
-                      address: restaurant["address"]!,
-                      distance: restaurant["distance"]!,
-                      rating: restaurant["rating"]!,
-                      imagePath: restaurant["imagePath"]!,
-                    );
-                  },
-                ),
+              Consumer<RestaurantsProvider>(
+                builder: (context, details, child) {
+                  return SizedBox(
+                    height: 240,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: details.restaurantListModel?.lists?.length ?? 0,
+                      itemBuilder: (context, index) {
+                        final restaurant = details.restaurantListModel?.lists?[index];
+                        return GestureDetector(
+                          onTap: () {
+                            Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantDetailPage(id: restaurant?.id)));
+                          },
+
+                          child: RestaurantCard(
+                            name: restaurant?.restaurantName ?? "",
+                            offer: restaurant?.offer ?? "",
+                            address: restaurant?.address ?? "",
+                            distance: "",
+                            rating: restaurant?.rating ?? "",
+                            imagePath: restaurant?.image ?? '',
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
               ),
 
               20.heightBox,

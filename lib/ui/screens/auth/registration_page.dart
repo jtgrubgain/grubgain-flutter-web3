@@ -1,10 +1,15 @@
+import 'package:app/helper/custom_loder.dart';
+import 'package:app/helper/show_toast.dart';
 import 'package:app/helper/sized_box.dart';
+import 'package:app/provider/auth_provider.dart';
 import 'package:app/ui/screens/dashboard/dashboard.dart';
 import 'package:app/ui/screens/location_picker/location_picker.dart';
+import 'package:app/utils/app_constants.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key, required this.emailAddress});
@@ -258,8 +263,65 @@ class _RegistrationPageState extends State<RegistrationPage> {
     );
   }
 
-  void _onRegister() {
-    Navigator.push(context, MaterialPageRoute(builder: (context) => Dashboard()));
-    print("Register clicked!");
+  void _onRegister() async {
+    final firstName = firstNameController.text.trim();
+    final lastName = lastNameController.text.trim();
+    final mobile = mobileController.text.trim();
+    final address = addressLine1Controller.text.trim();
+    final city = cityController.text.trim();
+    final state = stateController.text.trim();
+    final referral = referralController.text.trim();
+
+    if (firstName.isEmpty) {
+      showErrorSnackBar(context, "Please enter your first name");
+      return;
+    }
+    if (lastName.isEmpty) {
+      showErrorSnackBar(context, "Please enter your last name");
+      return;
+    }
+    if (mobile.isEmpty || mobile.length != 10 || !RegExp(r'^[0-9]+$').hasMatch(mobile)) {
+      showErrorSnackBar(context, "Please enter a valid 10-digit mobile number");
+      return;
+    }
+    if (address.isEmpty) {
+      showErrorSnackBar(context, "Please enter your address");
+      return;
+    }
+    if (city.isEmpty) {
+      showErrorSnackBar(context, "Please enter your city");
+      return;
+    }
+    if (state.isEmpty) {
+      showErrorSnackBar(context, "Please enter your state");
+      return;
+    }
+
+    Map<String, dynamic> data = {
+      "customer_name": "$firstName $lastName",
+      "email": widget.emailAddress,
+      "mobile": mobile,
+      "address": address,
+      "city": city,
+      "state": state,
+      "country": "India",
+      "referral_code": referral.isNotEmpty ? referral : null,
+    };
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    try {
+      CustomLoader.show(context);
+      final response = await authProvider.registerCustomer(data);
+      CustomLoader.hide(context);
+
+      if (response?.status == AppConstants.success200) {
+        Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const Dashboard()), (route) => false);
+      }
+
+      showErrorSnackBar(context, response?.message ?? "Something went wrong", isError: response?.status != AppConstants.success200);
+    } catch (e) {
+      showErrorSnackBar(context, "Failed to register: $e", isError: true);
+    }
   }
 }

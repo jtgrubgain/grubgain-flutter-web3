@@ -1,9 +1,12 @@
+import 'package:app/models/retaurant_detail_model.dart';
+import 'package:app/provider/restaurants_provider.dart';
 import 'package:app/ui/screens/order_calulation/order_summary_page.dart';
 import 'package:app/ui/screens/restaurant/component/menu_item_widget.dart';
 import 'package:app/utils/color_constant.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-/// 🔍 Custom search bar widget
 class SearchBarWidget extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
@@ -38,285 +41,214 @@ class SearchBarWidget extends StatelessWidget {
 }
 
 class RestaurantDetailPage extends StatefulWidget {
-  final String name;
-  final String imagePath;
-  final String rating;
-  final String address;
-  final String offer;
+  final dynamic id;
 
-  const RestaurantDetailPage({
-    super.key,
-    required this.name,
-    required this.imagePath,
-    required this.rating,
-    required this.address,
-    required this.offer,
-  });
+  const RestaurantDetailPage({super.key, required this.id});
 
   @override
   State<RestaurantDetailPage> createState() => _RestaurantDetailPageState();
 }
 
 class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
-  final Map<String, List<Map<String, dynamic>>> dishesByCategory = {
-    "Vegetarian": [
-      {
-        "name": "Paneer Butter Masala",
-        "price": 180,
-        "qty": 0,
-        "image":
-            "https://res.cloudinary.com/rainforest-cruises/images/c_fill,g_auto/f_auto,q_auto/w_1120,h_732,c_fill,g_auto/v1661887113/indian-food/indian-food-1120x732.jpg",
-      },
-      {
-        "name": "Veg Burger",
-        "price": 120,
-        "qty": 0,
-        "image":
-            "https://res.cloudinary.com/rainforest-cruises/images/c_fill,g_auto/f_auto,q_auto/w_1120,h_732,c_fill,g_auto/v1661887113/indian-food/indian-food-1120x732.jpg",
-      },
-    ],
-    "Non-Vegetarian": [
-      {
-        "name": "Chicken Biryani",
-        "price": 220,
-        "qty": 0,
-        "image":
-            "https://res.cloudinary.com/rainforest-cruises/images/c_fill,g_auto/f_auto,q_auto/w_1120,h_732,c_fill,g_auto/v1661887113/indian-food/indian-food-1120x732.jpg",
-      },
-    ],
-    "Beverages": [
-      {
-        "name": "Cold Coffee",
-        "price": 80,
-        "qty": 0,
-        "image":
-            "https://res.cloudinary.com/rainforest-cruises/images/c_fill,g_auto/f_auto,q_auto/w_1120,h_732,c_fill,g_auto/v1661887113/indian-food/indian-food-1120x732.jpg",
-      },
-    ],
-    "Desserts": [
-      {
-        "name": "Gulab Jamun",
-        "price": 60,
-        "qty": 0,
-        "image":
-            "https://res.cloudinary.com/rainforest-cruises/images/c_fill,g_auto/f_auto,q_auto/w_1120,h_732,c_fill,g_auto/v1661887113/indian-food/indian-food-1120x732.jpg",
-      },
-    ],
-  };
-
-  late List<Map<String, dynamic>> flatList;
-  List<Map<String, dynamic>> filteredList = [];
-
   final TextEditingController _searchController = TextEditingController();
+  List<MenuList> allDishes = [];
+  List<MenuList> filteredDishes = [];
 
   @override
   void initState() {
     super.initState();
-    _generateFlatList();
-    filteredList = flatList;
+    _fetchRestaurantDetails();
   }
 
-  void _generateFlatList() {
-    flatList = [];
-    dishesByCategory.forEach((category, dishes) {
-      flatList.add({"type": "header", "title": category});
-      for (var dish in dishes) {
-        flatList.add({"type": "dish", "category": category, "data": dish});
-      }
+  Future<void> _fetchRestaurantDetails() async {
+    final provider = Provider.of<RestaurantsProvider>(context, listen: false);
+    await provider.restaurantDetail(context, widget.id);
+
+    final menu = provider.restaurantDetailModel?.menuList ?? [];
+    setState(() {
+      allDishes = menu;
+      filteredDishes = menu;
     });
   }
 
   void _filterDishes(String query) {
     if (query.isEmpty) {
-      setState(() {
-        filteredList = flatList;
-      });
+      setState(() => filteredDishes = allDishes);
       return;
     }
-
-    final List<Map<String, dynamic>> tempList = [];
-    dishesByCategory.forEach((category, dishes) {
-      final matches = dishes.where((dish) => dish["name"].toLowerCase().contains(query.toLowerCase())).toList();
-      if (matches.isNotEmpty) {
-        tempList.add({"type": "header", "title": category});
-        for (var dish in matches) {
-          tempList.add({"type": "dish", "category": category, "data": dish});
-        }
-      }
-    });
-
     setState(() {
-      filteredList = tempList;
+      filteredDishes = allDishes.where((dish) => (dish.menuName ?? '').toLowerCase().contains(query.toLowerCase())).toList();
     });
   }
 
-  int get totalItems {
-    int total = 0;
-    for (var category in dishesByCategory.values) {
-      total += category.fold(0, (sum, dish) => sum + (dish["qty"] as int));
-    }
-    return total;
-  }
+  int get totalItems => allDishes.fold(0, (sum, dish) => sum + (dish.qty ?? 0));
+  int get totalAmount => allDishes.fold(0, (sum, dish) => sum + ((dish.qty ?? 0) * int.tryParse(dish.price ?? "0")!));
 
-  int get totalAmount {
-    int total = 0;
-    for (var category in dishesByCategory.values) {
-      total += category.fold(0, (sum, dish) => sum + (dish["qty"] as int) * (dish["price"] as int));
-    }
-    return total;
-  }
-
-  void _increaseQty(String category, Map<String, dynamic> dish) {
+  void _increaseQty(MenuList dish) {
     setState(() {
-      dish["qty"]++;
+      dish.qty = (dish.qty ?? 0) + 1;
     });
   }
 
-  void _decreaseQty(String category, Map<String, dynamic> dish) {
+  void _decreaseQty(MenuList dish) {
     setState(() {
-      if (dish["qty"] > 0) {
-        dish["qty"]--;
-      }
+      if ((dish.qty ?? 0) > 0) dish.qty = (dish.qty ?? 0) - 1;
     });
-  }
-
-  Widget buildCategoryHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Expanded(child: Divider(color: Colors.grey.shade300, thickness: 1)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
-            ),
-          ),
-          Expanded(child: Divider(color: Colors.grey.shade300, thickness: 1)),
-        ],
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: totalItems > 0
-          ? GestureDetector(
-              onTap: () {
-                final selectedDishes = dishesByCategory.values.expand((list) => list).where((d) => d["qty"] > 0).toList();
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => OrderSummaryPage(restaurantName: widget.name, selectedDishes: selectedDishes),
-                  ),
-                );
-              },
-              child: Container(
-                margin: const EdgeInsets.all(12),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Colors.redAccent, Colors.deepOrange]),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      "$totalItems items | ₹$totalAmount",
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                    const Icon(Icons.shopping_cart, color: Colors.white),
-                  ],
-                ),
-              ),
-            )
-          : null,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 220,
-            pinned: true,
-            iconTheme: const IconThemeData(color: Colors.white),
-            backgroundColor: ColorResources.appColor,
-            flexibleSpace: FlexibleSpaceBar(
-              title: Text(widget.name, style: const TextStyle(color: Colors.white)),
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.network(widget.imagePath, fit: BoxFit.cover),
-                  Container(color: Colors.black26),
-                ],
-              ),
-            ),
-          ),
+    return Consumer<RestaurantsProvider>(
+      builder: (context, provider, child) {
+        final details = provider.restaurantDetailModel?.details;
+        final photos = provider.restaurantDetailModel?.photosList ?? [];
 
-          /// Restaurant Info
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  Text(widget.address, style: const TextStyle(fontSize: 14, color: Colors.grey)),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(6)),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.star, color: Colors.white, size: 14),
-                            const SizedBox(width: 2),
-                            Text(widget.rating, style: const TextStyle(color: Colors.white, fontSize: 12)),
-                          ],
+        print(details?.toJson());
+
+        if (details == null) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+          floatingActionButton: totalItems > 0
+              ? GestureDetector(
+                  onTap: () {
+                    final selectedDishes = allDishes.where((d) => (d.qty ?? 0) > 0).toList();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => OrderSummaryPage(restaurantName: details.restaurantName ?? "", selectedDishes: selectedDishes),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Colors.redAccent, Colors.deepOrange]),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          "$totalItems items | ₹$totalAmount",
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
                         ),
+                        const Icon(Icons.shopping_cart, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                )
+              : null,
+          body: CustomScrollView(
+            slivers: [
+              /// 🔹 Restaurant Banner
+              SliverAppBar(
+                expandedHeight: 220,
+                pinned: true,
+                iconTheme: const IconThemeData(color: Colors.white),
+                backgroundColor: ColorResources.appColor,
+                flexibleSpace: FlexibleSpaceBar(
+                  title: Text(details.restaurantName ?? "", style: const TextStyle(color: Colors.white)),
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CachedNetworkImage(
+                        imageUrl: details.image ?? "",
+                        fit: BoxFit.cover,
+                        errorWidget: (_, __, ___) => Container(color: Colors.grey),
                       ),
-                      const SizedBox(width: 10),
-                      Text(
-                        widget.offer,
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
-                      ),
+                      Container(color: Colors.black26),
                     ],
                   ),
-                  const SizedBox(height: 16),
-
-                  /// 🔍 Search bar
-                  SearchBarWidget(controller: _searchController, onChanged: _filterDishes),
-
-                  const Divider(),
-                  const Text("Dishes", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                ],
+                ),
               ),
-            ),
-          ),
 
-          /// Dishes List (Filtered)
-          SliverList(
-            delegate: SliverChildBuilderDelegate((context, index) {
-              final item = filteredList[index];
-              if (item["type"] == "header") {
-                return buildCategoryHeader(item["title"]);
-              } else {
-                final dish = item["data"];
-                final category = item["category"];
-                return MenuItemCard(
-                  category: category,
-                  dish: dish,
-                  onDecrease: () => _decreaseQty(category, dish),
-                  onIncrease: () => _increaseQty(category, dish),
-                );
-              }
-            }, childCount: filteredList.length),
+              /// 🔹 Restaurant Info + Search
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(details.restaurantName ?? "", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      Text("${details.address ?? ''}, ${details.city ?? ''}", style: const TextStyle(fontSize: 14, color: Colors.grey)),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(6)),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.star, color: Colors.white, size: 14),
+                                const SizedBox(width: 2),
+                                Text(details.rating ?? "0", style: const TextStyle(color: Colors.white, fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            details.offer ?? "",
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
+                          ),
+                        ],
+                      ),
+
+                      /// 🔹 Photos Gallery
+                      if (photos.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 100,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: photos.length,
+                            separatorBuilder: (_, __) => const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: CachedNetworkImage(
+                                  imageUrl: photos[index].image ?? "",
+                                  width: 120,
+                                  height: 100,
+                                  fit: BoxFit.cover,
+                                  errorWidget: (_, __, ___) => Container(color: Colors.grey),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+
+                      const SizedBox(height: 16),
+                      SearchBarWidget(controller: _searchController, onChanged: _filterDishes),
+                      const Divider(),
+                      const Text("Dishes", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              ),
+
+              /// 🔹 Dishes List
+              SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final dish = filteredDishes[index];
+                  return MenuItemCard(
+                    category: dish.dishType ?? "",
+                    dish: dish,
+                    onDecrease: () => _decreaseQty(dish),
+                    onIncrease: () => _increaseQty(dish),
+                  );
+                }, childCount: filteredDishes.length),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

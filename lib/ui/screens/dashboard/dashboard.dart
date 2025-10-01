@@ -1,4 +1,5 @@
 import 'package:app/helper/set_notification_bar_color.dart';
+import 'package:app/provider/restaurants_provider.dart';
 import 'package:app/ui/screens/account/account_screen.dart';
 import 'package:app/ui/screens/homescreen/home_screen.dart';
 import 'package:app/ui/screens/paybill/paybill_screen.dart';
@@ -6,6 +7,7 @@ import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key, this.initialIndex = 0});
@@ -24,6 +26,7 @@ class _DashboardState extends State<Dashboard> {
   @override
   void initState() {
     super.initState();
+
     setNotificationBarColor(Colors.black);
     _selectedIndex = widget.initialIndex;
   }

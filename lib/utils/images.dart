@@ -14,4 +14,5 @@ class Images {
   static const String facebook = "assets/images/facebook.png";
   static const String instagram = "assets/images/social.png";
   static const String whatsapp = "assets/images/whatsapp.png";
+  static const String otpVerification = "assets/images/mobile-banking.png";
 }

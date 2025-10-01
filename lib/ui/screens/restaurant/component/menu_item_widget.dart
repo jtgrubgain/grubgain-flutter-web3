@@ -1,14 +1,16 @@
+import 'package:app/models/retaurant_detail_model.dart';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class MenuItemCard extends StatelessWidget {
   final String category;
-  final Map<String, dynamic> dish;
+  final MenuList dish;
   final VoidCallback onIncrease;
   final VoidCallback onDecrease;
 
   const MenuItemCard({super.key, required this.category, required this.dish, required this.onIncrease, required this.onDecrease});
 
-  bool get isVeg => category == "Vegetarian";
+  bool get isVeg => category.toLowerCase() == "vegetarian";
 
   @override
   Widget build(BuildContext context) {
@@ -44,11 +46,11 @@ class MenuItemCard extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildVegIndicator(),
-            const SizedBox(width: 8),
+            // _buildVegIndicator(),
+            // const SizedBox(width: 8),
             Expanded(
               child: Text(
-                dish["name"],
+                dish.menuName ?? '',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Color(0xFF2D3748), height: 1.2),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -61,7 +63,7 @@ class MenuItemCard extends StatelessWidget {
 
         /// Description
         Text(
-          dish["detail"] ?? "A delicious ${category.toLowerCase()} dish crafted with finest ingredients.",
+          dish.shortDesc ?? "A delicious ${category.toLowerCase()} dish crafted with finest ingredients.",
           style: const TextStyle(fontSize: 13, color: Color(0xFF718096), height: 1.4),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
@@ -71,14 +73,14 @@ class MenuItemCard extends StatelessWidget {
 
         /// Price
         Text(
-          "₹${dish["price"]}",
+          "₹${dish.price ?? '0'}",
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF2D3748)),
         ),
 
         const SizedBox(height: 16),
 
         /// Qty Controls
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [_buildQtyControls()]),
+        Row(mainAxisAlignment: MainAxisAlignment.start, children: [_buildQtyControls()]),
       ],
     );
   }
@@ -121,7 +123,7 @@ class MenuItemCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
-              "${dish["qty"]}",
+              "${dish.qty ?? 0}",
               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: Color(0xFF2D3748)),
             ),
           ),
@@ -142,7 +144,13 @@ class MenuItemCard extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: const BorderRadius.only(topRight: Radius.circular(12), bottomRight: Radius.circular(12)),
-          child: Image.network(dish["image"], width: 120, height: 140, fit: BoxFit.cover),
+          child: CachedNetworkImage(
+            imageUrl: dish.image ?? '',
+            width: 120,
+            height: 140,
+            fit: BoxFit.cover,
+            errorWidget: (_, __, ___) => Container(color: Colors.grey.shade300),
+          ),
         ),
         Positioned(
           bottom: 0,

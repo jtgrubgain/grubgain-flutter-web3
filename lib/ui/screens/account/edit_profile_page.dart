@@ -1,7 +1,15 @@
+import 'dart:developer';
+
+import 'package:app/helper/custom_loder.dart';
+import 'package:app/helper/show_toast.dart';
+import 'package:app/provider/auth_provider.dart';
+import 'package:app/provider/user_provider.dart';
 import 'package:app/ui/screens/dashboard/dashboard.dart';
+import 'package:app/utils/app_constants.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key, required this.emailAddress});
@@ -13,13 +21,13 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  final firstNameController = TextEditingController(text: "John");
-  final lastNameController = TextEditingController(text: "Doe");
-  final mobileController = TextEditingController(text: "9876543210");
-  final addressLine1Controller = TextEditingController(text: "123 Street");
-  final cityController = TextEditingController(text: "Mumbai");
-  final stateController = TextEditingController(text: "Maharashtra");
-  final referralController = TextEditingController(text: "ABC123");
+  final firstNameController = TextEditingController();
+  final lastNameController = TextEditingController();
+  final mobileController = TextEditingController();
+  final addressLine1Controller = TextEditingController();
+  final cityController = TextEditingController();
+  final stateController = TextEditingController();
+  final referralController = TextEditingController();
 
   InputDecoration _inputDecoration(String label) {
     return InputDecoration(
@@ -34,6 +42,48 @@ class _EditProfilePageState extends State<EditProfilePage> {
       filled: true,
       fillColor: Colors.grey.shade100,
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    autofillData();
+  }
+
+  void autofillData() {
+    final customerDetails = Provider.of<UserProvider>(context, listen: false).customerModel?.details;
+
+    log(customerDetails!.toJson().toString());
+
+    if (customerDetails != null) {
+      if (customerDetails.customerName != null && customerDetails.customerName!.isNotEmpty) {
+        final names = customerDetails.customerName!.split(' ');
+        if (names.isNotEmpty) firstNameController.text = names.first;
+        if (names.length > 1) lastNameController.text = names.sublist(1).join(' ');
+      }
+
+      if (customerDetails.mobile != null) {
+        mobileController.text = customerDetails.mobile.toString();
+      }
+
+      if (customerDetails.address != null) {
+        addressLine1Controller.text = customerDetails.address!;
+      }
+
+      if (customerDetails.city != null) {
+        cityController.text = customerDetails.city!;
+      }
+
+      if (customerDetails.state != null) {
+        stateController.text = customerDetails.state!;
+      }
+
+      if (customerDetails.country != null) {
+        // Optionally set country if you have a controller
+        // countryController.text = customerDetails.country!;
+      }
+    }
   }
 
   @override
@@ -161,8 +211,51 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  void _onUpdateProfile() {
-    print("Profile Updated!");
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const Dashboard()));
+  void _onUpdateProfile() async {
+    // Basic validations
+    String name = "${firstNameController.text.trim()} ${firstNameController.text.trim()}";
+    String email = widget.emailAddress.trim();
+    String mobile = mobileController.text.trim();
+    String address = addressLine1Controller.text.trim();
+    String city = cityController.text.trim();
+    String state = stateController.text.trim();
+
+    if (name.isEmpty || firstNameController.text.trim().isEmpty) {
+      _showError("Please enter your name");
+      return;
+    }
+
+    if (mobile.isEmpty || !RegExp(r'^[0-9]{10}$').hasMatch(mobile)) {
+      _showError("Please enter a valid 10-digit mobile number");
+      return;
+    }
+
+    if (address.isEmpty) {
+      _showError("Please enter your address");
+      return;
+    }
+
+    if (city.isEmpty) {
+      _showError("Please enter your city");
+      return;
+    }
+
+    if (state.isEmpty) {
+      _showError("Please enter your state");
+      return;
+    }
+
+    // Prepare data
+    Map<String, String?> data = {"customer_name": name, "email": email, "mobile": mobile, "address": address, "city": city, "state": state};
+
+    CustomLoader.show(context);
+    await Provider.of<UserProvider>(context, listen: false).updateCustomerProfile(context, data).then((response) {
+      CustomLoader.hide(context);
+      showErrorSnackBar(context, response?.message, isError: response?.status != AppConstants.success200);
+    });
+  }
+
+  void _showError(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
   }
 }

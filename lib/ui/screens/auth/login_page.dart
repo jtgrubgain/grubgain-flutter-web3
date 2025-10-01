@@ -1,7 +1,13 @@
+import 'package:app/helper/custom_loder.dart';
+import 'package:app/helper/show_toast.dart';
+import 'package:app/provider/auth_provider.dart';
 import 'package:app/ui/screens/auth/registration_page.dart';
+import 'package:app/ui/screens/auth/verify_otp_page.dart';
+import 'package:app/utils/app_constants.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -171,11 +177,8 @@ class _LoginPageState extends State<LoginPage> {
                                     elevation: 0,
                                   ),
                                   onPressed: isEmailValid
-                                      ? () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(builder: (context) => RegistrationPage(emailAddress: emailController.text)),
-                                          );
+                                      ? () async {
+                                          sendOtp();
                                         }
                                       : null,
                                   child: Text(
@@ -197,5 +200,17 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
     );
+  }
+
+  sendOtp() async {
+    CustomLoader.show(context);
+    await Provider.of<AuthProvider>(context, listen: false).sendOtp(email: emailController.text).then((response) {
+      CustomLoader.hide(context);
+      if (response?.status == AppConstants.success200) {
+        Navigator.push(context, MaterialPageRoute(builder: (context) => VerifyOtpPage(email: emailController.text)));
+      }
+
+      showErrorSnackBar(context, response?.message, isError: response?.status != AppConstants.success200);
+    });
   }
 }
