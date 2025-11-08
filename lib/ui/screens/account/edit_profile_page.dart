@@ -213,14 +213,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   void _onUpdateProfile() async {
     // Basic validations
-    String name = "${firstNameController.text.trim()} ${firstNameController.text.trim()}";
+    String name = "${firstNameController.text.trim()} ${lastNameController.text.trim()}";
     String email = widget.emailAddress.trim();
     String mobile = mobileController.text.trim();
     String address = addressLine1Controller.text.trim();
     String city = cityController.text.trim();
     String state = stateController.text.trim();
+    String country = "India";
 
-    if (name.isEmpty || firstNameController.text.trim().isEmpty) {
+    if (name.isEmpty || lastNameController.text.trim().isEmpty) {
       _showError("Please enter your name");
       return;
     }
@@ -246,12 +247,25 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
 
     // Prepare data
-    Map<String, String?> data = {"customer_name": name, "email": email, "mobile": mobile, "address": address, "city": city, "state": state};
+    Map<String, String?> data = {
+      "customer_name": name,
+      "email": email,
+      "mobile": mobile,
+      "address": address,
+      "city": city,
+      "state": state,
+      "country": country,
+    };
 
     CustomLoader.show(context);
     await Provider.of<UserProvider>(context, listen: false).updateCustomerProfile(context, data).then((response) {
       CustomLoader.hide(context);
+
       showErrorSnackBar(context, response?.message, isError: response?.status != AppConstants.success200);
+
+      if (response?.status == AppConstants.success200) {
+        Navigator.pop(context);
+      }
     });
   }
 

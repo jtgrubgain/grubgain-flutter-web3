@@ -1,5 +1,7 @@
 import 'package:app/helper/sized_box.dart';
+import 'package:app/provider/location_provider.dart';
 import 'package:app/provider/restaurants_provider.dart';
+import 'package:app/provider/user_provider.dart';
 import 'package:app/ui/screens/homescreen/components/category_card_widget.dart';
 import 'package:app/ui/screens/homescreen/components/community_widget.dart';
 import 'package:app/ui/screens/homescreen/components/home_banner_widgetd.dart';
@@ -20,34 +22,22 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Example restaurant data list
-  final List<Map<String, String>> restaurants = [
-    {
-      "name": "The Brasserie BY HILT",
-      "offer": "50% Off",
-      "address": "Hilton Mumbai International Airport",
-      "distance": "41.9 km",
-      "rating": "4.2",
-      "imagePath": "https://b.zmtcdn.com/data/pictures/chains/3/18388053/51cf81e13ca4b92450294431f9bfce02.jpg?fit=around|960:500&crop=960:500;*,*",
-    },
-    {
-      "name": "Liv Wid",
-      "offer": "25% Off",
-      "address": "Bandra Kurla Complex",
-      "distance": "12 km",
-      "rating": "4.5",
-      "imagePath": "https://b.zmtcdn.com/data/pictures/2/19545382/3849aafaeafdfa733f23f7e70fb608ab_o2_featured_v2.jpg",
-    },
-  ];
-
-  fetchResturants() async {
-    await Provider.of<RestaurantsProvider>(context, listen: false).restaurantList(context);
+  fetchData() async {
+    await Future.wait([
+      Provider.of<LocationServiceProvider>(context, listen: false).activeLocations(context),
+      Provider.of<UserProvider>(context, listen: false).customerProfile(context),
+      Provider.of<RestaurantsProvider>(context, listen: false).restaurantList(context, searchController.text),
+    ]);
   }
+
+  String? selectedLocation;
+
+  final TextEditingController searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    fetchResturants();
+    fetchData();
   }
 
   @override
@@ -56,200 +46,232 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         backgroundColor: Colors.white,
         body: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  Container(
-                    height: 280,
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Colors.black87, Colors.red, Colors.black],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+          child: RefreshIndicator(
+            onRefresh: () {
+              return Provider.of<RestaurantsProvider>(context, listen: false).restaurantList(context, searchController.text);
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    Container(
+                      height: 280,
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Colors.black87, Colors.red, Colors.black],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
                       ),
                     ),
-                  ),
-                  Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Compact My Location + Location Row
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: LocationSelector(
-                                    locations: ["Kalyan", "Thane", "Dombivli", "Ulhasnagar"],
-                                    onLocationSelected: (location) {
-                                      print("Selected Location: $location");
-                                    },
-                                  ),
-                                ),
-
-                                10.widthBox,
-
-                                // const Spacer(),
-                                OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: Colors.white, width: 1),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 0),
-                                  ),
-                                  onPressed: () {},
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
+                    Column(
+                      children: [
+                        Consumer<LocationServiceProvider>(
+                          builder: (context, details, c) {
+                            if (details.cityListModel?.list == null) {
+                              return SizedBox();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
                                     children: [
-                                      Image.asset(Images.crown, height: 16, color: ColorResources.appColorOrage),
-                                      const SizedBox(width: 6),
-                                      const Text(
-                                        "Be Prime",
-                                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                                      Expanded(
+                                        child: LocationSelector(
+                                          locations: [
+                                            "All",
+                                            ...details.cityListModel!.list!.map((city) => city.city!).toList()
+                                          ],
+                                          onLocationSelected: (location) {
+                                            print("Selected Location: $location");
+                                            // Update selected location in provider
+                                            details.updateSelectedLocation(location);
+                                            // Fetch restaurant list for the selected city
+                                            // If "All" is selected, restaurantList will send empty string to API
+                                            Provider.of<RestaurantsProvider>(context, listen: false).restaurantList(context, searchController.text);
+                                          },
+                                        ),
+                                      ),
+
+                                      10.widthBox,
+
+                                      // const Spacer(),
+                                      OutlinedButton(
+                                        style: OutlinedButton.styleFrom(
+                                          side: const BorderSide(color: Colors.white, width: 1),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 0),
+                                        ),
+                                        onPressed: () {},
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Image.asset(Images.crown, height: 16, color: ColorResources.appColorOrage),
+                                            const SizedBox(width: 6),
+                                            const Text(
+                                              "Be Prime",
+                                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
-                                ),
-                              ],
-                            ),
 
-                            const SizedBox(height: 12),
+                                  const SizedBox(height: 12),
 
-                            // Search box
-                            TextField(
-                              decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.all(10),
-                                hintText: "Search restaurants, locations or cuisines",
-                                prefixIcon: const Icon(Icons.search),
-                                filled: true,
-                                fillColor: Colors.grey.shade200,
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                                  // Search box
+                                  TextField(
+                                    readOnly: true,
+
+                                    onTap: () {
+                                      Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantListScreen(focusSearch: true)));
+                                    },
+                                    onChanged: (value) {},
+                                    decoration: InputDecoration(
+                                      contentPadding: const EdgeInsets.all(10),
+                                      hintText: "Search restaurants, locations or cuisines",
+                                      prefixIcon: const Icon(Icons.search),
+                                      filled: true,
+                                      fillColor: Colors.grey.shade200,
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
+                            );
+                          },
                         ),
-                      ),
 
-                      // Banner
-                      Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 10),
-                        height: 130,
-                        width: double.infinity,
-                        decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(12)),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            "https://img.freepik.com/free-psd/modern-banner-breakfast-restaurant_23-2148351348.jpg?semt=ais_hybrid&w=740",
-                            fit: BoxFit.cover,
+                        // Banner
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 10),
+                          height: 130,
+                          width: double.infinity,
+                          decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(12)),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.network(
+                              "https://img.freepik.com/free-psd/modern-banner-breakfast-restaurant_23-2148351348.jpg?semt=ais_hybrid&w=740",
+                              fit: BoxFit.cover,
+                            ),
                           ),
                         ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Categories
+                Consumer<UserProvider>(
+                  builder: (context, details, child) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        "${details.customerModel?.details?.customerName}, What's Your Pick?",
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 120,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      CategoryCardWidget(
+                        title: "Walk-In",
+                        subtitle: "Upto 40% Off",
+                        imagePath: Images.walkInHotel,
+                        borderColor: ColorResources.appColorOrage,
+                      ),
+                      CategoryCardWidget(
+                        title: "Prime Dining",
+                        subtitle: "Min. 25% Off",
+                        imagePath: Images.dinnerTable,
+                        borderColor: ColorResources.appColorBlue,
+                      ),
+                      CategoryCardWidget(
+                        title: "Near Me",
+                        subtitle: "Explore & Dine",
+                        imagePath: Images.nearRestaurant,
+                        borderColor: ColorResources.appColorGreen,
                       ),
                     ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Categories
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: const Text("Amit, What's Your Pick?", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 120,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    CategoryCardWidget(
-                      title: "Walk-In",
-                      subtitle: "Upto 40% Off",
-                      imagePath: Images.walkInHotel,
-                      borderColor: ColorResources.appColorOrage,
-                    ),
-                    CategoryCardWidget(
-                      title: "Prime Dining",
-                      subtitle: "Min. 25% Off",
-                      imagePath: Images.dinnerTable,
-                      borderColor: ColorResources.appColorBlue,
-                    ),
-                    CategoryCardWidget(
-                      title: "Near Me",
-                      subtitle: "Explore & Dine",
-                      imagePath: Images.nearRestaurant,
-                      borderColor: ColorResources.appColorGreen,
-                    ),
-                  ],
                 ),
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-              BannerView(
-                imageUrls: [
-                  "https://images.squarespace-cdn.com/content/v1/53b839afe4b07ea978436183/1daa9086-0f1d-4d65-86b5-4a15a36d08d4/traditional-food-around-the-world-Travlinmad.jpg",
-                  "https://www.shutterstock.com/image-vector/pepperoni-cheese-pizza-banner-ads-260nw-1519934609.jpg",
-                  "https://img.freepik.com/free-psd/restaurant-banner-template-with-photo_23-2149010535.jpg?semt=ais_hybrid&w=740&q=80",
-                ],
-
-                height: 100,
-              ),
-
-              const SizedBox(height: 20),
-
-              // Restaurants
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Restaurants", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantListScreen()));
-                      },
-                      child: Text("View All", style: TextStyle(color: ColorResources.appColorOrage)),
-                    ),
+                BannerView(
+                  imageUrls: [
+                    "https://images.squarespace-cdn.com/content/v1/53b839afe4b07ea978436183/1daa9086-0f1d-4d65-86b5-4a15a36d08d4/traditional-food-around-the-world-Travlinmad.jpg",
+                    "https://www.shutterstock.com/image-vector/pepperoni-cheese-pizza-banner-ads-260nw-1519934609.jpg",
+                    "https://img.freepik.com/free-psd/restaurant-banner-template-with-photo_23-2149010535.jpg?semt=ais_hybrid&w=740&q=80",
                   ],
+
+                  height: 100,
                 ),
-              ),
-              const SizedBox(height: 12),
-              Consumer<RestaurantsProvider>(
-                builder: (context, details, child) {
-                  return SizedBox(
-                    height: 240,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: details.restaurantListModel?.lists?.length ?? 0,
-                      itemBuilder: (context, index) {
-                        final restaurant = details.restaurantListModel?.lists?[index];
-                        return GestureDetector(
-                          onTap: () {
-                            Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantDetailPage(id: restaurant?.id)));
-                          },
 
-                          child: RestaurantCard(
-                            name: restaurant?.restaurantName ?? "",
-                            offer: restaurant?.offer ?? "",
-                            address: restaurant?.address ?? "",
-                            distance: "",
-                            rating: restaurant?.rating ?? "",
-                            imagePath: restaurant?.image ?? '',
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
+                const SizedBox(height: 20),
 
-              20.heightBox,
-              CommunityWidget(),
-            ],
+                // Restaurants
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text("Restaurants", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantListScreen()));
+                        },
+                        child: Text("View All", style: TextStyle(color: ColorResources.appColorOrage)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Consumer<RestaurantsProvider>(
+                  builder: (context, details, child) {
+                    return SizedBox(
+                      height: 240,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: details.restaurantListModel?.lists?.length ?? 0,
+                        itemBuilder: (context, index) {
+                          final restaurant = details.restaurantListModel?.lists?[index];
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantDetailPage(id: restaurant?.id)));
+                            },
+
+                            child: RestaurantCard(
+                              name: restaurant?.restaurantName ?? "",
+                              offer: restaurant?.offer ?? "",
+                              address: restaurant?.address ?? "",
+                              distance: "",
+                              rating: restaurant?.rating ?? "",
+                              imagePath: restaurant?.image ?? '',
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+
+                20.heightBox,
+                CommunityWidget(),
+              ],
+            ),
           ),
         ),
       ),

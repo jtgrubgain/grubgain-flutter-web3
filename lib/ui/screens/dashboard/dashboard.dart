@@ -1,13 +1,11 @@
 import 'package:app/helper/set_notification_bar_color.dart';
-import 'package:app/provider/restaurants_provider.dart';
 import 'package:app/ui/screens/account/account_screen.dart';
 import 'package:app/ui/screens/homescreen/home_screen.dart';
-import 'package:app/ui/screens/paybill/paybill_screen.dart';
+import 'package:app/ui/screens/restaurant/restaurant_list_screen.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key, this.initialIndex = 0});
@@ -21,7 +19,13 @@ class Dashboard extends StatefulWidget {
 class _DashboardState extends State<Dashboard> {
   int _selectedIndex = 0;
 
-  final List<Widget> _screens = [HomeScreen(), PayBillScreen(), HomeScreen(), PayBillScreen(), const AccountScreen()];
+  final List<Widget> _screens = [
+    HomeScreen(),
+    const ComingSoonScreen(title: "PRIME"),
+    HomeScreen(),
+    const ComingSoonScreen(title: "INVESTOR"),
+    const AccountScreen()
+  ];
 
   @override
   void initState() {
@@ -46,21 +50,13 @@ class _DashboardState extends State<Dashboard> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => PayBillScreen()));
+          Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantListScreen()));
         },
-        backgroundColor: Colors.transparent, // remove solid background
+        backgroundColor: Colors.transparent,
         elevation: 6,
         shape: const CircleBorder(),
         child: Ink(
-          decoration: BoxDecoration(
-            color: ColorResources.appColor,
-            // gradient: const LinearGradient(
-            //   colors: [ColorResources.appColorGreen, ColorResources.appColorOrage], // purple → blue
-            //   begin: Alignment.topLeft,
-            //   end: Alignment.bottomRight,
-            // ),
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: ColorResources.appColor, shape: BoxShape.circle),
           child: Container(
             width: 60,
             height: 60,
@@ -118,6 +114,70 @@ class _DashboardState extends State<Dashboard> {
             label: "ACCOUNT",
           ),
         ],
+      ),
+    );
+  }
+}
+
+class ComingSoonScreen extends StatelessWidget {
+  final String title;
+  final bool showAppBar;
+
+  const ComingSoonScreen({super.key, required this.title, this.showAppBar = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: showAppBar
+          ? AppBar(
+              title: Text(
+                title,
+                style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+              ),
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black87,
+              elevation: 0,
+            )
+          : null,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.construction,
+              size: 80,
+              color: ColorResources.appColorOrage,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              "Coming Soon",
+              style: GoogleFonts.poppins(
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              "$title features are under development",
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                color: Colors.grey.shade600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Stay tuned for exciting updates!",
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: Colors.grey.shade500,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

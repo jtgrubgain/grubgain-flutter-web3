@@ -29,12 +29,12 @@ class BillModel {
 }
 
 class ListElement {
-  final dynamic id;
-  final dynamic restaurantId;
-  final dynamic customerId;
+  final int? id;
+  final int? restaurantId;
+  final int? customerId;
   final String? invoiceId;
   final String? txnAmount;
-  final int? discountPercentage;
+  final dynamic discountPercentage;
   final String? discountAmount;
   final int? taxPercent;
   final String? taxAmount;
@@ -43,7 +43,10 @@ class ListElement {
   final DateTime? createdAt;
   final String? status;
   final Restaurant? restaurant;
+  final List<MenuList>? menuList;
+  final int? feedback;
 
+final String? paymentStatus;
   ListElement({
     this.id,
     this.restaurantId,
@@ -57,8 +60,11 @@ class ListElement {
     this.tipAmount,
     this.totalAmount,
     this.createdAt,
+    this.paymentStatus,
     this.status,
     this.restaurant,
+    this.menuList,
+    this.feedback,
   });
 
   factory ListElement.fromJson(Map<String, dynamic> json) => ListElement(
@@ -71,11 +77,14 @@ class ListElement {
     discountAmount: json["discount_amount"],
     taxPercent: json["tax_percent"],
     taxAmount: json["tax_amount"],
+    paymentStatus: json["payment_status"]?.toString(),
     tipAmount: json["tip_amount"],
     totalAmount: json["total_amount"],
     createdAt: json["created_at"] == null ? null : DateTime.parse(json["created_at"]),
-    status: json["status"],
+    status: json["status"]?.toString(),
     restaurant: json["restaurant"] == null ? null : Restaurant.fromJson(json["restaurant"]),
+    menuList: json["menu_list"] == null ? [] : List<MenuList>.from(json["menu_list"]!.map((x) => MenuList.fromJson(x))),
+    feedback: json["feedback"],
   );
 
   Map<String, dynamic> toJson() => {
@@ -87,12 +96,50 @@ class ListElement {
     "discount_percentage": discountPercentage,
     "discount_amount": discountAmount,
     "tax_percent": taxPercent,
+    "payment_status": paymentStatus,
     "tax_amount": taxAmount,
     "tip_amount": tipAmount,
     "total_amount": totalAmount,
     "created_at": createdAt?.toIso8601String(),
     "status": status,
     "restaurant": restaurant?.toJson(),
+    "menu_list": menuList == null ? [] : List<dynamic>.from(menuList!.map((x) => x.toJson())),
+    "feedback": feedback,
+  };
+}
+
+class MenuList {
+  final int? id;
+  final int? trxnId;
+  final String? menuName;
+  final int? price;
+  final int? qty;
+  final int? totalPrice;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  MenuList({this.id, this.trxnId, this.menuName, this.price, this.qty, this.totalPrice, this.createdAt, this.updatedAt});
+
+  factory MenuList.fromJson(Map<String, dynamic> json) => MenuList(
+    id: json["id"],
+    trxnId: json["trxn_id"],
+    menuName: json["menu_name"],
+    price: json["price"],
+    qty: json["qty"],
+    totalPrice: json["total_price"],
+    createdAt: json["created_at"] == null ? null : DateTime.parse(json["created_at"]),
+    updatedAt: json["updated_at"] == null ? null : DateTime.parse(json["updated_at"]),
+  );
+
+  Map<String, dynamic> toJson() => {
+    "id": id,
+    "trxn_id": trxnId,
+    "menu_name": menuName,
+    "price": price,
+    "qty": qty,
+    "total_price": totalPrice,
+    "created_at": createdAt?.toIso8601String(),
+    "updated_at": updatedAt?.toIso8601String(),
   };
 }
 

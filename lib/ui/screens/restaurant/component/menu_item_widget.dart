@@ -12,6 +12,12 @@ class MenuItemCard extends StatelessWidget {
 
   bool get isVeg => category.toLowerCase() == "vegetarian";
 
+  int _getPriceAsInt(dynamic price) {
+    if (price is int) return price;
+    if (price is String) return int.tryParse(price) ?? 0;
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -73,7 +79,7 @@ class MenuItemCard extends StatelessWidget {
 
         /// Price
         Text(
-          "₹${dish.price ?? '0'}",
+          "₹${_getPriceAsInt(dish.price)}",
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF2D3748)),
         ),
 

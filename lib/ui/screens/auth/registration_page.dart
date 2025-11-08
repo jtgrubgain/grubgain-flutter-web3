@@ -62,6 +62,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
 
       labelStyle: GoogleFonts.poppins(fontSize: 14, color: Colors.black54),
       contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      prefix: label == "Mobile Number" ? Text("+91 ") : null,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
         borderSide: BorderSide(color: ColorResources.appColorOrage),
@@ -222,19 +223,19 @@ class _RegistrationPageState extends State<RegistrationPage> {
               //   icon: const Icon(Icons.location_on, color: Colors.red),
               //   label: const Text("Pick from Map"),
               // ),
-              const SizedBox(height: 16),
+              // const SizedBox(height: 16),
 
-              /// Referral Code
-              TextField(
-                controller: referralController,
-                focusNode: referralFocus,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) {
-                  FocusScope.of(context).unfocus();
-                  _onRegister();
-                },
-                decoration: _inputDecoration("Referral Code (Optional)"),
-              ),
+              // /// Referral Code
+              // TextField(
+              //   controller: referralController,
+              //   focusNode: referralFocus,
+              //   textInputAction: TextInputAction.done,
+              //   onSubmitted: (_) {
+              //     FocusScope.of(context).unfocus();
+              //     _onRegister();
+              //   },
+              //   decoration: _inputDecoration("Referral Code (Optional)"),
+              // ),
 
               // Bottom confirm button
               const SizedBox(height: 30),

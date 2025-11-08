@@ -11,7 +11,7 @@ String restaurantDetailModelToJson(RestaurantDetailModel data) => json.encode(da
 class RestaurantDetailModel {
   final int? status;
   final String? message;
-  final Details? details;
+  final RestaurantInfo? details;
   final List<PhotosList>? photosList;
   final List<MenuList>? menuList;
 
@@ -22,7 +22,7 @@ class RestaurantDetailModel {
     return RestaurantDetailModel(
       status: json["status"],
       message: json["message"],
-      details: json["details"] == null ? null : Details.fromJson(json["details"]),
+      details: json["details"] == null ? null : RestaurantInfo.fromJson(json["details"]),
       photosList: json["photosList"] == null ? [] : List<PhotosList>.from(json["photosList"]!.map((x) => PhotosList.fromJson(x))),
       menuList: json["menuList"] == null ? [] : List<MenuList>.from(json["menuList"]!.map((x) => MenuList.fromJson(x))),
     );
@@ -37,7 +37,7 @@ class RestaurantDetailModel {
   };
 }
 
-class Details {
+class RestaurantInfo {
   final int? id;
   final String? restaurantId;
   final String? restaurantName;
@@ -50,10 +50,12 @@ class Details {
   final String? status;
   final DateTime? createdAt;
   final String? image;
-  final String? offer;
+  final int? offer;
   final String? rating;
+  final int? gst;
+  final String? discountType;
 
-  Details({
+  RestaurantInfo({
     this.id,
     this.restaurantId,
     this.restaurantName,
@@ -68,11 +70,13 @@ class Details {
     this.image,
     this.offer,
     this.rating,
+    this.gst,
+    this.discountType,
   });
 
-  factory Details.fromJson(Map<String, dynamic> json) {
+  factory RestaurantInfo.fromJson(Map<String, dynamic> json) {
     print("===>>> ${json["restaurant_id"]}");
-    return Details(
+    return RestaurantInfo(
       id: json["id"],
       restaurantId: json["restaurant_id"],
       restaurantName: json["restaurant_name"],
@@ -85,8 +89,10 @@ class Details {
       status: json["status"],
       createdAt: json["created_at"] == null ? null : DateTime.parse(json["created_at"]),
       image: json["image"],
-      offer: json["offer"],
+      offer: json["offer"] is int ? json["offer"] : (json["offer"] is String ? int.tryParse(json["offer"]) : null),
       rating: json["rating"],
+      gst: json["gst"] is int ? json["gst"] : (json["gst"] is String ? int.tryParse(json["gst"]) : null),
+      discountType: json["discountType"],
     );
   }
 
@@ -105,17 +111,19 @@ class Details {
     "image": image,
     "offer": offer,
     "rating": rating,
+    "gst": gst,
+    "discountType": discountType,
   };
 }
 
 class MenuList {
   final int? id;
   final String? menuName;
-  final String? price;
+  final dynamic price; // Can be int or String for backward compatibility
   final String? photo;
   final String? dishType;
   final String? shortDesc;
-  final String? restaurantId;
+  final int? restaurantId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final String? image;
@@ -138,11 +146,11 @@ class MenuList {
   factory MenuList.fromJson(Map<String, dynamic> json) => MenuList(
     id: json["id"],
     menuName: json["menu_name"],
-    price: json["price"],
+    price: json["price"], // Keep as dynamic to handle both int and String
     photo: json["photo"],
     dishType: json["dish_type"],
     shortDesc: json["short_desc"],
-    restaurantId: json["restaurant_id"],
+    restaurantId: json["restaurant_id"] is int ? json["restaurant_id"] : (json["restaurant_id"] is String ? int.tryParse(json["restaurant_id"]) : null),
     createdAt: json["created_at"] == null ? null : DateTime.parse(json["created_at"]),
     updatedAt: json["updated_at"] == null ? null : DateTime.parse(json["updated_at"]),
     image: json["image"],
@@ -161,11 +169,17 @@ class MenuList {
     "updated_at": updatedAt?.toIso8601String(),
     "image": image,
   };
+
+  int get priceAsInt {
+    if (price is int) return price as int;
+    if (price is String) return int.tryParse(price) ?? 0;
+    return 0;
+  }
 }
 
 class PhotosList {
   final int? id;
-  final String? restaurantId;
+  final int? restaurantId;
   final String? filename;
   final String? originalName;
   final String? mimeType;
@@ -178,7 +192,7 @@ class PhotosList {
 
   factory PhotosList.fromJson(Map<String, dynamic> json) => PhotosList(
     id: json["id"],
-    restaurantId: json["restaurant_id"],
+    restaurantId: json["restaurant_id"] is int ? json["restaurant_id"] : (json["restaurant_id"] is String ? int.tryParse(json["restaurant_id"]) : null),
     filename: json["filename"],
     originalName: json["original_name"],
     mimeType: json["mime_type"],

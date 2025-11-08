@@ -1,3 +1,4 @@
+import 'package:app/helper/sized_box.dart';
 import 'package:app/models/retaurant_detail_model.dart';
 import 'package:app/provider/restaurants_provider.dart';
 import 'package:app/ui/screens/order_calulation/order_summary_page.dart';
@@ -82,7 +83,14 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
   }
 
   int get totalItems => allDishes.fold(0, (sum, dish) => sum + (dish.qty ?? 0));
-  int get totalAmount => allDishes.fold(0, (sum, dish) => sum + ((dish.qty ?? 0) * int.tryParse(dish.price ?? "0")!));
+  
+  int _getPriceAsInt(dynamic price) {
+    if (price is int) return price;
+    if (price is String) return int.tryParse(price) ?? 0;
+    return 0;
+  }
+  
+  int get totalAmount => allDishes.fold(0, (sum, dish) => sum + ((dish.qty ?? 0) * _getPriceAsInt(dish.price)));
 
   void _increaseQty(MenuList dish) {
     setState(() {
@@ -119,7 +127,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => OrderSummaryPage(restaurantName: details.restaurantName ?? "", selectedDishes: selectedDishes),
+                        builder: (context) => OrderSummaryPage(restaurant: details, selectedDishes: selectedDishes),
                       ),
                     );
                   },
@@ -193,7 +201,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            details.offer ?? "",
+                            details.offer?.toString() ?? "",
                             style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
                           ),
                         ],
@@ -245,6 +253,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                   );
                 }, childCount: filteredDishes.length),
               ),
+              SliverToBoxAdapter(child: 100.heightBox),
             ],
           ),
         );

@@ -1,10 +1,29 @@
+import 'package:app/datasource/remote/dio/dio_client.dart';
+import 'package:app/models/city_list_model.dart';
+import 'package:app/models/common_model.dart';
+import 'package:app/models/profile_model.dart';
+import 'package:app/provider/auth_provider.dart';
+import 'package:app/utils/app_constants.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
 
 class LocationServiceProvider extends ChangeNotifier {
+  final DioClient dio;
+
+  LocationServiceProvider({required this.dio});
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+
+  CommonModel? _commonModel;
+  CommonModel? get commonModel => _commonModel;
+  //----------------------------------------------------------------------------
   bool _hasLocationPermission = false;
   Position? _currentPosition;
   String _currentAddress = '';
@@ -151,5 +170,38 @@ class LocationServiceProvider extends ChangeNotifier {
       debugPrint('Location search failed: $e');
       return [];
     }
+  }
+
+  CityListModel? _cityListModel;
+  CityListModel? get cityListModel => _cityListModel;
+
+  Future<CityListModel?> activeLocations(BuildContext context) async {
+    _isLoading = true;
+    _errorMessage = null;
+
+    try {
+      final response = await dio.get(AppConstants.location);
+
+      if (response.data != null) {
+        _cityListModel = CityListModel.fromJson(response.data);
+      }
+
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString();
+      notifyListeners();
+    }
+
+    return _cityListModel;
+  }
+
+  String? _selectedLocation;
+  String? get selectedLocation => _selectedLocation;
+
+  updateSelectedLocation(location) {
+    _selectedLocation = location;
+    notifyListeners();
   }
 }

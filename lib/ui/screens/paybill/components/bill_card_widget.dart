@@ -1,5 +1,4 @@
 import 'package:app/models/bill_model.dart';
-import 'package:app/ui/screens/paybill/components/bill_model.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -14,26 +13,38 @@ class BillCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final formattedDate = bill.createdAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(bill.createdAt!) : "Date not available";
 
-    final totalItems = bill.restaurant != null ? bill.restaurant!.id ?? 0 : 0; // Replace with actual item count if available
-
-    final rawStatus = (bill.status ?? 'pending').toString().trim();
-    final statusLower = rawStatus.toLowerCase();
-    final statusLabel = rawStatus.isNotEmpty ? '${rawStatus[0].toUpperCase()}${rawStatus.substring(1)}' : 'Pending';
-
+    // Get payment status: 0 = Pending, 1 = Paid, 2 = Failed
+    final paymentStatus = int.tryParse(bill.paymentStatus ?? '');
+    String statusLabel;
     Color statusBg;
     Color statusText;
-    if (statusLower.contains('complete') || statusLower.contains('done') || statusLower.contains('paid')) {
-      statusBg = Colors.green.shade50;
-      statusText = Colors.green.shade800;
-    } else if (statusLower.contains('pending')) {
-      statusBg = Colors.orange.shade50;
-      statusText = Colors.orange.shade800;
-    } else if (statusLower.contains('failed') || statusLower.contains('cancel')) {
-      statusBg = Colors.red.shade50;
-      statusText = Colors.red.shade800;
-    } else {
+    
+    if (paymentStatus == null) {
+      statusLabel = 'N/A';
       statusBg = Colors.grey.shade100;
       statusText = Colors.grey.shade800;
+    } else {
+      switch (paymentStatus) {
+        case 1:
+          statusLabel = 'Paid';
+          statusBg = Colors.green.shade50;
+          statusText = Colors.green.shade800;
+          break;
+        case 0:
+          statusLabel = 'Pending';
+          statusBg = Colors.orange.shade50;
+          statusText = Colors.orange.shade800;
+          break;
+        case 2:
+          statusLabel = 'Failed';
+          statusBg = Colors.red.shade50;
+          statusText = Colors.red.shade800;
+          break;
+        default:
+          statusLabel = 'N/A';
+          statusBg = Colors.grey.shade100;
+          statusText = Colors.grey.shade800;
+      }
     }
 
     return GestureDetector(

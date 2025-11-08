@@ -61,6 +61,10 @@ class UserProvider extends ChangeNotifier {
 
       if (response.data != null) {
         _commonModel = CommonModel.fromJson(response.data);
+
+        if (_commonModel?.status == AppConstants.success200) {
+          customerProfile(context);
+        }
       }
 
       _isLoading = false;

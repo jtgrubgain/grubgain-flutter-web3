@@ -3,11 +3,14 @@ import 'package:app/provider/auth_provider.dart';
 import 'package:app/provider/user_provider.dart';
 import 'package:app/ui/custom_widgets/log_out_dialog.dart';
 import 'package:app/ui/screens/account/edit_profile_page.dart';
+import 'package:app/ui/screens/feedback/ticket_list_screen.dart';
 import 'package:app/ui/screens/paybill/paybill_screen.dart';
+import 'package:app/ui/screens/dashboard/dashboard.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:app/ui/screens/feedback/feedback_list_screen.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -112,10 +115,19 @@ class _AccountScreenState extends State<AccountScreen> {
                       const Icon(Icons.list_alt, color: ColorResources.appColorOrage),
                       "Your Activity",
                       onTap: () {
-                        Navigator.push(context, MaterialPageRoute(builder: (context) => PayBillScreen()));
+                        Navigator.push(context, MaterialPageRoute(builder: (context) => PayBillScreen(isOnlyPaid: true)));
                       },
                     ),
-                    AccountScreen._buildMenuItem(const Icon(Icons.workspace_premium, color: ColorResources.appColorOrage), "Prime Membership"),
+                    AccountScreen._buildMenuItem(
+                      const Icon(Icons.workspace_premium, color: ColorResources.appColorOrage),
+                      "Prime Membership",
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const ComingSoonScreen(title: "Prime Membership", showAppBar: true)),
+                        );
+                      },
+                    ),
                     AccountScreen._buildMenuItem(
                       ImageIcon(AssetImage(Images.sponsor), color: ColorResources.appColorOrage, size: 22),
                       "Be a Investor",
@@ -123,17 +135,91 @@ class _AccountScreenState extends State<AccountScreen> {
                         "Apply Now",
                         style: TextStyle(color: ColorResources.appColorOrage, fontWeight: FontWeight.bold),
                       ),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const ComingSoonScreen(title: "Be a Investor", showAppBar: true)),
+                        );
+                      },
                     ),
                   ]),
 
                   const SizedBox(height: 20),
                   _buildMenuCard([
-                    AccountScreen._buildMenuItem(const Icon(Icons.group_add, color: ColorResources.appColorOrage), "Refer & Earn"),
-                    AccountScreen._buildMenuItem(const Icon(Icons.card_giftcard, color: ColorResources.appColorOrage), "Gift & Rewards"),
-                    AccountScreen._buildMenuItem(const Icon(Icons.favorite_border, color: ColorResources.appColorOrage), "Favorites"),
-                    AccountScreen._buildMenuItem(const Icon(Icons.payment, color: ColorResources.appColorOrage), "Manage Payment Options"),
-                    AccountScreen._buildMenuItem(const Icon(Icons.privacy_tip, color: ColorResources.appColorOrage), "Privacy Policy / T&C"),
-                    AccountScreen._buildMenuItem(const Icon(Icons.people_alt, color: ColorResources.appColorOrage), "Partner Program"),
+                    AccountScreen._buildMenuItem(
+                      const Icon(Icons.group_add, color: ColorResources.appColorOrage),
+                      "Refer & Earn",
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const ComingSoonScreen(title: "Refer & Earn", showAppBar: true)),
+                        );
+                      },
+                    ),
+                    AccountScreen._buildMenuItem(
+                      const Icon(Icons.card_giftcard, color: ColorResources.appColorOrage),
+                      "Gift & Rewards",
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const ComingSoonScreen(title: "Gift & Rewards", showAppBar: true)),
+                        );
+                      },
+                    ),
+                    AccountScreen._buildMenuItem(
+                      const Icon(Icons.favorite_border, color: ColorResources.appColorOrage),
+                      "Favorites",
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const ComingSoonScreen(title: "Favorites", showAppBar: true)),
+                        );
+                      },
+                    ),
+                    AccountScreen._buildMenuItem(
+                      const Icon(Icons.feedback, color: ColorResources.appColorOrage),
+                      "Feedback",
+                      onTap: () {
+                        Navigator.push(context, MaterialPageRoute(builder: (context) => const FeedbackListScreen()));
+                      },
+                    ),
+                    AccountScreen._buildMenuItem(
+                      const Icon(Icons.support, color: ColorResources.appColorOrage),
+                      "Tickets",
+                      onTap: () {
+                        Navigator.push(context, MaterialPageRoute(builder: (context) => const TicketListScreen()));
+                      },
+                    ),
+                    AccountScreen._buildMenuItem(
+                      const Icon(Icons.payment, color: ColorResources.appColorOrage),
+                      "Manage Payment Options",
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const ComingSoonScreen(title: "Manage Payment Options", showAppBar: true)),
+                        );
+                      },
+                    ),
+                    AccountScreen._buildMenuItem(
+                      const Icon(Icons.privacy_tip, color: ColorResources.appColorOrage),
+                      "Privacy Policy / T&C",
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const ComingSoonScreen(title: "Privacy Policy / T&C", showAppBar: true)),
+                        );
+                      },
+                    ),
+                    AccountScreen._buildMenuItem(
+                      const Icon(Icons.people_alt, color: ColorResources.appColorOrage),
+                      "Partner Program",
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const ComingSoonScreen(title: "Partner Program", showAppBar: true)),
+                        );
+                      },
+                    ),
                     AccountScreen._buildMenuItem(
                       const Icon(Icons.logout_rounded, color: ColorResources.appColorOrage),
                       "Log Out",
