@@ -1,7 +1,6 @@
 import 'package:app/helper/custom_loder.dart';
 import 'package:app/helper/show_toast.dart';
 import 'package:app/provider/auth_provider.dart';
-import 'package:app/ui/screens/auth/registration_page.dart';
 import 'package:app/ui/screens/auth/verify_otp_page.dart';
 import 'package:app/utils/app_constants.dart';
 import 'package:app/utils/color_constant.dart';

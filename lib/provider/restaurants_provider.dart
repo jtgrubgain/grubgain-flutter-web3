@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:app/datasource/remote/dio/dio_client.dart';
 import 'package:app/models/bill_model.dart';
 import 'package:app/models/common_model.dart';
@@ -246,45 +248,83 @@ class RestaurantsProvider extends ChangeNotifier {
     }
   }
 
-  Future<CommonModel?> payBill(BuildContext context, Map<String, dynamic> data) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+Future<CommonModel?> payBill(BuildContext context, Map<String, dynamic> data) async {
+  _isLoading = true;
+  _errorMessage = null;
+  notifyListeners();
 
-    try {
-      // Create data map for form-urlencoded
-      Map<String, dynamic> formData = {
-        'restaurant': data["rest_id"].toString(),
-        'bill_number': data["bill_number"].toString(),
-        'discount_amount': data["discount_amount"].toString(),
-        'bill_amount': data["billAmount"].toString(),
-        'gst_amount': data["gstAmount"].toString(),
-        'tip_amount': data["tipAmount"].toString(),
-        'payable_amount': data["payableAmount"].toString(),
-        'customer_id': data["customerId"].toString(),
-        'tax_percentage': data["taxPercentage"].toString(),
-      };
+  try {
+    final dynamic billImage = data["bill_image"];
+    final bool hasBillImage = billImage != null;
 
-      // Add menu items dynamically as arrays
-      List<dynamic> menuItems = data["menuItems"];
-      for (int i = 0; i < menuItems.length; i++) {
-        final item = menuItems[i];
-        formData['menu_name[$i]'] = item['menu_name'].toString();
-        formData['price[$i]'] = item['price'].toString();
-        formData['qty[$i]'] = item['qty'].toString();
-        formData['total_price[$i]'] = item['total_price'].toString();
+    // ------------------------------------------
+    // case 1 → MULTIPART (file upload)
+    // ------------------------------------------
+    if (hasBillImage) {
+      MultipartFile billImageFile;
+
+      // Determine file type safely
+      if (billImage is String) {
+        // String path
+        billImageFile = await MultipartFile.fromFile(
+          billImage,
+          filename: billImage.split('/').last,
+        );
+
+      } else if (billImage is File) {
+        billImageFile = await MultipartFile.fromFile(
+          billImage.path,
+          filename: billImage.path.split('/').last,
+        );
+
+      } else if (billImage is MultipartFile) {
+        billImageFile = billImage;
+
+      } else {
+        throw Exception("Invalid bill_image type");
       }
 
-      print(formData);
+      // Build FormData
+      FormData formData = FormData.fromMap({
+        "restaurant": data["rest_id"].toString(),
+        "bill_number": data["bill_number"].toString(),
+        "discount_amount": data["discount_amount"].toString(),
+        "bill_amount": data["billAmount"].toString(),
+        "gst_amount": data["gstAmount"].toString(),
+        "tip_amount": data["tipAmount"].toString(),
+        "payable_amount": data["payableAmount"].toString(),
+        "customer_id": data["customerId"].toString(),
+        "tax_percentage": data["taxPercentage"].toString(),
+        "bill_type": data["bill_type"].toString(),
+        "bill_image": billImageFile,
+      });
 
-      // Send POST request with application/x-www-form-urlencoded
+      // Add menu items dynamically
+      List<dynamic> menuItems = data["menuItems"] ?? [];
+      for (int i = 0; i < menuItems.length; i++) {
+        final item = menuItems[i];
+        formData.fields.add(MapEntry('menu_name[$i]', item['menu_name'].toString()));
+        formData.fields.add(MapEntry('price[$i]', item['price'].toString()));
+        formData.fields.add(MapEntry('qty[$i]', item['qty'].toString()));
+        formData.fields.add(MapEntry('total_price[$i]', item['total_price'].toString()));
+      }
+
+      print("Sending Multipart request...");
+      print("Fields: ${formData.fields}");
+      print("Uploading file: ${billImageFile.filename}");
+
+      // Dio request
       final response = await dio.post(
         AppConstants.payBills,
         data: formData,
-        options: Options(contentType: 'application/x-www-form-urlencoded', headers: {'Content-Type': 'application/x-www-form-urlencoded'}),
+        options: Options(
+          headers: {
+            "Accept": "application/json",
+            // DO NOT SET CONTENT-TYPE HERE → Dio will do it
+          },
+        ),
       );
 
-      // Parse response
       if (response.data != null) {
         _commonModel = CommonModel.fromJson(response.data);
       }
@@ -292,11 +332,62 @@ class RestaurantsProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return _commonModel;
-    } catch (e) {
-      _isLoading = false;
-      _errorMessage = e.toString();
-      notifyListeners();
-      return null;
     }
+
+    // ------------------------------------------
+    // case 2 → NO FILE → x-www-form-urlencoded
+    // ------------------------------------------
+    Map<String, dynamic> formData = {
+      "restaurant": data["rest_id"].toString(),
+      "bill_number": data["bill_number"].toString(),
+      "discount_amount": data["discount_amount"].toString(),
+      "bill_amount": data["billAmount"].toString(),
+      "gst_amount": data["gstAmount"].toString(),
+      "tip_amount": data["tipAmount"].toString(),
+      "payable_amount": data["payableAmount"].toString(),
+      "customer_id": data["customerId"].toString(),
+      "tax_percentage": data["taxPercentage"].toString(),
+      "bill_type": data["bill_type"].toString(),
+    };
+
+    // Add menu items
+    List<dynamic> menuItems = data["menuItems"] ?? [];
+    for (int i = 0; i < menuItems.length; i++) {
+      final item = menuItems[i];
+      formData['menu_name[$i]'] = item['menu_name'].toString();
+      formData['price[$i]'] = item['price'].toString();
+      formData['qty[$i]'] = item['qty'].toString();
+      formData['total_price[$i]'] = item['total_price'].toString();
+    }
+
+    print("Sending x-www-form-urlencoded request...");
+    print(formData);
+
+    final response = await dio.post(
+      AppConstants.payBills,
+      data: formData,
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        headers: {
+          "Accept": "application/json",
+        },
+      ),
+    );
+
+    if (response.data != null) {
+      _commonModel = CommonModel.fromJson(response.data);
+    }
+
+    _isLoading = false;
+    notifyListeners();
+    return _commonModel;
+
+  } catch (e) {
+    _isLoading = false;
+    _errorMessage = e.toString();
+    notifyListeners();
+    return null;
   }
+}
+
 }

@@ -57,6 +57,40 @@ class _AccountScreenState extends State<AccountScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // App Logo
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 24),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 5,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.asset(
+                          Images.mascot,
+                          height: 80,
+                          fit: BoxFit.contain,
+                        ),
+                        const SizedBox(width: 16),
+                        Image.asset(
+                          Images.appLogoCropped,
+                          height: 80,
+                          fit: BoxFit.contain,
+                        ),
+                      ],
+                    ),
+                  ),
                   // Profile Card
                   GestureDetector(
                     onTap: () {

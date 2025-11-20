@@ -162,12 +162,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
               ),
               const SizedBox(height: 16),
 
-              /// State
-              TextField(
-                controller: stateController,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
+              DropdownButtonFormField<String>(
+                value: stateController.text.isNotEmpty ? stateController.text : null,
+                items: indianStates.map((state) {
+                  return DropdownMenuItem(
+                    value: state,
+                    child: Text(state, style: GoogleFonts.poppins(fontSize: 14)),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    stateController.text = value!;
+                  });
+                },
                 decoration: _inputDecoration("State"),
+                icon: const Icon(Icons.keyboard_arrow_down),
               ),
               const SizedBox(height: 16),
 
@@ -272,4 +281,43 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void _showError(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
   }
+
+  final List<String> indianStates = [
+    "Andhra Pradesh",
+    "Arunachal Pradesh",
+    "Assam",
+    "Bihar",
+    "Chhattisgarh",
+    "Goa",
+    "Gujarat",
+    "Haryana",
+    "Himachal Pradesh",
+    "Jharkhand",
+    "Karnataka",
+    "Kerala",
+    "Madhya Pradesh",
+    "Maharashtra",
+    "Manipur",
+    "Meghalaya",
+    "Mizoram",
+    "Nagaland",
+    "Odisha",
+    "Punjab",
+    "Rajasthan",
+    "Sikkim",
+    "Tamil Nadu",
+    "Telangana",
+    "Tripura",
+    "Uttar Pradesh",
+    "Uttarakhand",
+    "West Bengal",
+    "Andaman and Nicobar Islands",
+    "Chandigarh",
+    "Dadra and Nagar Haveli and Daman & Diu",
+    "Delhi",
+    "Jammu and Kashmir",
+    "Ladakh",
+    "Lakshadweep",
+    "Puducherry",
+  ];
 }

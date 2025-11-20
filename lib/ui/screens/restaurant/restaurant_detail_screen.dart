@@ -7,6 +7,8 @@ import 'package:app/utils/color_constant.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 
 class SearchBarWidget extends StatelessWidget {
   final TextEditingController controller;
@@ -102,6 +104,33 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
     setState(() {
       if ((dish.qty ?? 0) > 0) dish.qty = (dish.qty ?? 0) - 1;
     });
+  }
+
+  Future<void> _uploadBillImage() async {
+    final ImagePicker picker = ImagePicker();
+    try {
+      final XFile? image = await picker.pickImage(source: ImageSource.camera);
+      if (image != null) {
+        final provider = Provider.of<RestaurantsProvider>(context, listen: false);
+        final details = provider.restaurantDetailModel?.details;
+        if (details != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => OrderSummaryPage(
+                restaurant: details,
+                selectedDishes: [],
+                billImage: File(image.path),
+              ),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error picking image: $e')),
+      );
+    }
   }
 
   @override
@@ -233,6 +262,21 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                       ],
 
                       const SizedBox(height: 16),
+                      // Upload Bill Button
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        child: ElevatedButton.icon(
+                          onPressed: _uploadBillImage,
+                          icon: const Icon(Icons.upload_file, color: Colors.white),
+                          label: const Text("Upload Bill", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ColorResources.appColor,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
                       SearchBarWidget(controller: _searchController, onChanged: _filterDishes),
                       const Divider(),
                       const Text("Dishes", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),

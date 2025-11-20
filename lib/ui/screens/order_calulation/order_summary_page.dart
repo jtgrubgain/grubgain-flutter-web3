@@ -14,13 +14,15 @@ import 'package:app/helper/razorpay_service.dart';
 import 'package:app/ui/screens/paybill/paybill_screen.dart';
 import 'package:provider/provider.dart';
 import 'dart:math';
+import 'dart:io';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 class OrderSummaryPage extends StatefulWidget {
   final RestaurantInfo? restaurant;
   final List<MenuList> selectedDishes;
+  final File? billImage;
 
-  const OrderSummaryPage({super.key, required this.restaurant, required this.selectedDishes});
+  const OrderSummaryPage({super.key, required this.restaurant, required this.selectedDishes, this.billImage});
 
   @override
   State<OrderSummaryPage> createState() => _OrderSummaryPageState();
@@ -30,6 +32,16 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
   double taxRate = 0.05; // 5% GST - will be overridden by restaurant.gst
   double discount = 0;
   double tip = 0;
+  double editableSubTotal = 0;
+  double editableDiscount = 0;
+  double editableGst = 0;
+  double editableTip = 0;
+  double editableGstPercentage = 5.0; // Default 5%
+  final TextEditingController _subTotalController = TextEditingController();
+  final TextEditingController _discountController = TextEditingController();
+  final TextEditingController _gstController = TextEditingController();
+  final TextEditingController _gstPercentageController = TextEditingController();
+  final TextEditingController _tipController = TextEditingController();
   final RazorpayService _razorpayService = RazorpayService();
 
   @override
@@ -38,10 +50,41 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
     // Use GST from restaurant if available
     if (widget.restaurant?.gst != null) {
       taxRate = (widget.restaurant!.gst! / 100);
+      editableGstPercentage = widget.restaurant!.gst!.toDouble();
+    } else {
+      editableGstPercentage = 5.0; // Default 5%
     }
     
     // Calculate discount from restaurant offer
     _calculateDiscount();
+    
+    // Initialize editable values
+    // If bill image is provided, start with 0, otherwise use calculated values
+    if (widget.billImage != null) {
+      editableSubTotal = 0;
+      editableDiscount = 0;
+      editableGst = 0;
+      editableTip = 0;
+    } else {
+      editableSubTotal = subTotal.toDouble();
+      editableDiscount = discountAmount;
+      editableGst = taxAmount;
+      editableTip = tip;
+    }
+    
+    // Initialize controllers
+    _subTotalController.text = editableSubTotal.toStringAsFixed(2);
+    _discountController.text = editableDiscount.toStringAsFixed(2);
+    _gstController.text = editableGst.toStringAsFixed(2);
+    _gstPercentageController.text = editableGstPercentage.toStringAsFixed(2);
+    _tipController.text = editableTip.toStringAsFixed(2);
+    
+    // Add listeners for manual editing
+    _subTotalController.addListener(_updateSubTotal);
+    _discountController.addListener(_updateDiscount);
+    _gstController.addListener(_updateGst);
+    _gstPercentageController.addListener(_updateGstPercentage);
+    _tipController.addListener(_updateTip);
     
     // Initialize Razorpay Service
     _razorpayService.initialize();
@@ -50,8 +93,64 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
     _razorpayService.onExternalWallet = _handleExternalWallet;
   }
 
+  void _updateSubTotal() {
+    final value = double.tryParse(_subTotalController.text) ?? 0;
+    setState(() {
+      editableSubTotal = value;
+      // Recalculate GST based on new subtotal
+      if (_gstPercentageController.text.isNotEmpty) {
+        final gstRate = (editableGstPercentage / 100);
+        editableGst = (editableSubTotal - editableDiscount) * gstRate;
+        _gstController.text = editableGst.toStringAsFixed(2);
+      }
+    });
+  }
+
+  void _updateDiscount() {
+    final value = double.tryParse(_discountController.text) ?? 0;
+    setState(() {
+      editableDiscount = value;
+      // Recalculate GST based on new discount
+      if (_gstPercentageController.text.isNotEmpty) {
+        final gstRate = (editableGstPercentage / 100);
+        editableGst = (editableSubTotal - editableDiscount) * gstRate;
+        _gstController.text = editableGst.toStringAsFixed(2);
+      }
+    });
+  }
+
+  void _updateGst() {
+    final value = double.tryParse(_gstController.text) ?? 0;
+    setState(() {
+      editableGst = value;
+    });
+  }
+
+  void _updateGstPercentage() {
+    final value = double.tryParse(_gstPercentageController.text) ?? 5.0;
+    setState(() {
+      editableGstPercentage = value;
+      taxRate = value / 100; // Update taxRate for backward compatibility
+      // Recalculate GST amount based on new percentage
+      editableGst = (editableSubTotal - editableDiscount) * taxRate;
+      _gstController.text = editableGst.toStringAsFixed(2);
+    });
+  }
+
+  void _updateTip() {
+    final value = double.tryParse(_tipController.text) ?? 0;
+    setState(() {
+      editableTip = value;
+    });
+  }
+
   @override
   void dispose() {
+    _subTotalController.dispose();
+    _discountController.dispose();
+    _gstController.dispose();
+    _gstPercentageController.dispose();
+    _tipController.dispose();
     _razorpayService.dispose();
     super.dispose();
   }
@@ -92,7 +191,7 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
   }
 
   double get taxAmount => (subTotal - discountAmount) * taxRate;
-  double get totalAmount => subTotal - discountAmount + taxAmount + tip;
+  double get totalAmount => editableSubTotal - editableDiscount + editableGst + editableTip;
 
   String _generateBillNumber() {
     // Generate a unique bill number (timestamp + random)
@@ -112,7 +211,7 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
         elevation: 2,
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,27 +219,52 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
               RestaurantHeader(restaurantName: widget.restaurant?.restaurantName ?? ""),
               const SizedBox(height: 16),
 
-              Expanded(child: DishList(dishes: widget.selectedDishes)),
+              // Show bill image if provided
+              if (widget.billImage != null) ...[
+                Container(
+                  width: double.infinity,
+                  height: 300,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.file(
+                      widget.billImage!,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ],
 
-              const SizedBox(height: 12),
-              const Divider(thickness: 1.2, color: Colors.grey),
-
-              TipSection(
-                onTipAdded: (value) {
-                  setState(() => tip = value);
-                },
-              ),
+              // Show dish list only if no bill image
+              if (widget.billImage == null) ...[
+                SizedBox(
+                  height: MediaQuery.of(context).size.height * 0.4,
+                  child: DishList(dishes: widget.selectedDishes),
+                ),
+                const SizedBox(height: 12),
+                const Divider(thickness: 1.2, color: Colors.grey),
+              ],
 
               const SizedBox(height: 12),
 
               SummarySection(
-                subTotal: subTotal.toDouble(),
-                taxAmount: taxAmount,
-                totalItems: totalItems,
-                discount: discountAmount,
-                tip: tip,
+                subTotal: editableSubTotal,
+                taxAmount: editableGst,
+                totalItems: widget.billImage != null ? 0 : totalItems,
+                discount: editableDiscount,
+                tip: editableTip,
                 totalAmount: totalAmount,
-                taxRate: taxRate * 100,
+                taxRate: editableGstPercentage,
+                hasBillImage: widget.billImage != null,
+                subTotalController: _subTotalController,
+                discountController: _discountController,
+                gstController: _gstController,
+                gstPercentageController: _gstPercentageController,
+                tipController: _tipController,
               ),
 
               15.heightBox,
@@ -189,17 +313,20 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
       };
     }).toList();
 
-    // If no items selected, show error
-    if (menuItems.isEmpty) {
-      showErrorSnackBar(context, "Please select at least one item", isError: true);
+    // If no items selected and no bill image, show error
+    if (menuItems.isEmpty && widget.billImage == null) {
+      showErrorSnackBar(context, "Please select at least one item or upload a bill", isError: true);
       return;
     }
 
-    // Calculate amounts
-    final billAmount = subTotal.toDouble(); // Subtotal before tax
-    final calculatedDiscount = discountAmount; // Discount from restaurant offer
-    final calculatedTaxAmount = taxAmount; // Tax amount
+    // Calculate amounts - use editable values
+    final billAmount = editableSubTotal; // Subtotal before tax
+    final calculatedDiscount = editableDiscount; // Discount
+    final calculatedTaxAmount = editableGst; // Tax amount
     final calculatedPayableAmount = totalAmount; // Final amount after discount and tip
+
+    // Determine bill type: 1 for manual, 2 for upload bill
+    final billType = widget.billImage != null ? 2 : 1;
 
     // Prepare data map for payBill API
     Map<String, dynamic> data = {
@@ -208,12 +335,18 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
       'discount_amount': calculatedDiscount.toStringAsFixed(2),
       'billAmount': billAmount.toStringAsFixed(2),
       'gstAmount': calculatedTaxAmount.toStringAsFixed(2),
-      'tipAmount': tip.toStringAsFixed(2),
+      'tipAmount': editableTip.toStringAsFixed(2),
       'payableAmount': calculatedPayableAmount.toStringAsFixed(2),
       'customerId': int.tryParse(customerId) ?? 0,
-      'taxPercentage': (taxRate * 100).toStringAsFixed(2), // Convert to percentage
+      'taxPercentage': editableGstPercentage.toStringAsFixed(2), // Use editable GST percentage
+      'bill_type': billType,
       'menuItems': menuItems,
     };
+
+    // Add bill image if present
+    if (widget.billImage != null) {
+      data['bill_image'] = widget.billImage!.path;
+    }
 
     CustomLoader.show(context);
 
@@ -349,56 +482,6 @@ class RestaurantHeader extends StatelessWidget {
   }
 }
 
-class TipSection extends StatefulWidget {
-  final Function(double) onTipAdded;
-
-  const TipSection({super.key, required this.onTipAdded});
-
-  @override
-  State<TipSection> createState() => _TipSectionState();
-}
-
-class _TipSectionState extends State<TipSection> {
-  final TextEditingController _tipCtrl = TextEditingController();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2))],
-      ),
-      child: _buildInputField(
-        label: "Add Tip (₹)",
-        controller: _tipCtrl,
-        onChanged: (value) {
-          // Only allow integer values
-          final val = int.tryParse(value) ?? 0;
-          widget.onTipAdded(val.toDouble());
-        },
-      ),
-    );
-  }
-
-  Widget _buildInputField({required String label, required TextEditingController controller, required Function(String) onChanged}) {
-    return TextField(
-      controller: controller,
-      keyboardType: TextInputType.number,
-      inputFormatters: [
-        // Only allow digits (integers only, no decimals)
-        FilteringTextInputFormatter.digitsOnly,
-      ],
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        labelText: label,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      ),
-    );
-  }
-}
 
 class SummarySection extends StatelessWidget {
   final double subTotal;
@@ -408,6 +491,12 @@ class SummarySection extends StatelessWidget {
   final double tip;
   final double totalAmount;
   final double taxRate;
+  final bool hasBillImage;
+  final TextEditingController? subTotalController;
+  final TextEditingController? discountController;
+  final TextEditingController? gstController;
+  final TextEditingController? gstPercentageController;
+  final TextEditingController? tipController;
 
   const SummarySection({
     super.key,
@@ -418,6 +507,12 @@ class SummarySection extends StatelessWidget {
     required this.tip,
     required this.totalAmount,
     required this.taxRate,
+    this.hasBillImage = false,
+    this.subTotalController,
+    this.discountController,
+    this.gstController,
+    this.gstPercentageController,
+    this.tipController,
   });
 
   @override
@@ -432,16 +527,127 @@ class SummarySection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SummaryRow(label: "Subtotal", value: subTotal),
-          if (discount > 0) SummaryRow(label: "Discount", value: -discount, color: Colors.green),
-          SummaryRow(label: "GST (${taxRate.toStringAsFixed(0)}%)", value: taxAmount),
-          SummaryRow(label: "Tip", value: tip, color: Colors.blue),
-          SummaryRow(label: "Total Items", value: totalItems.toDouble(), isItemCount: true),
+          EditableSummaryRow(
+            label: "Subtotal",
+            value: subTotal,
+            controller: subTotalController,
+          ),
+          EditableSummaryRow(
+            label: "Discount",
+            value: discount,
+            controller: discountController,
+            color: Colors.green,
+            isNegative: true,
+          ),
+          EditableSummaryRow(
+            label: "GST %",
+            value: taxRate,
+            controller: gstPercentageController,
+            isPercentage: true,
+            color: Colors.orange,
+          ),
+          EditableSummaryRow(
+            label: "GST Amount",
+            value: taxAmount,
+            controller: gstController,
+          ),
+          EditableSummaryRow(
+            label: "Tip",
+            value: tip,
+            controller: tipController,
+            color: Colors.blue,
+          ),
+          if (!hasBillImage && totalItems > 0)
+            SummaryRow(label: "Total Items", value: totalItems.toDouble(), isItemCount: true),
           const Divider(thickness: 1, color: Colors.grey, height: 20),
           SummaryRow(label: "Total Amount", value: totalAmount, isBold: true, color: Colors.deepOrange),
         ],
       ),
     );
+  }
+}
+
+class EditableSummaryRow extends StatelessWidget {
+  final String label;
+  final double value;
+  final TextEditingController? controller;
+  final bool isBold;
+  final bool isItemCount;
+  final Color? color;
+  final bool isNegative;
+  final bool isPercentage;
+
+  const EditableSummaryRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.controller,
+    this.isBold = false,
+    this.isItemCount = false,
+    this.color,
+    this.isNegative = false,
+    this.isPercentage = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (controller != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: GoogleFonts.inter(fontSize: 14, fontWeight: isBold ? FontWeight.w600 : FontWeight.w400)),
+            SizedBox(
+              width: 100,
+              child: TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textAlign: TextAlign.right,
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  suffixText: isPercentage ? '%' : null,
+                  suffixStyle: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    borderSide: BorderSide(color: color ?? Colors.blue, width: 2),
+                  ),
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      return SummaryRow(
+        label: label,
+        value: isNegative ? -value : value,
+        isBold: isBold,
+        isItemCount: isItemCount,
+        color: color,
+      );
+    }
   }
 }
 
