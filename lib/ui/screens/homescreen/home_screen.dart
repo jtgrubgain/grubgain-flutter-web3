@@ -1,8 +1,8 @@
+import 'package:app/helper/auth_helper.dart';
 import 'package:app/helper/sized_box.dart';
 import 'package:app/provider/location_provider.dart';
 import 'package:app/provider/restaurants_provider.dart';
 import 'package:app/provider/user_provider.dart';
-import 'package:app/ui/screens/homescreen/components/category_card_widget.dart';
 import 'package:app/ui/screens/homescreen/components/community_widget.dart';
 import 'package:app/ui/screens/homescreen/components/home_banner_widgetd.dart';
 import 'package:app/ui/screens/homescreen/components/location_dropdown.dart';
@@ -23,11 +23,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   fetchData() async {
-    await Future.wait([
+    final futures = [
       Provider.of<LocationServiceProvider>(context, listen: false).activeLocations(context),
-      Provider.of<UserProvider>(context, listen: false).customerProfile(context),
       Provider.of<RestaurantsProvider>(context, listen: false).restaurantList(context, searchController.text),
-    ]);
+    ];
+    
+    // Only fetch customer profile if user is logged in
+    if (AuthHelper.isLoggedIn(context)) {
+      futures.add(Provider.of<UserProvider>(context, listen: false).customerProfile(context));
+    }
+    
+    await Future.wait(futures);
   }
 
   String? selectedLocation;
@@ -100,25 +106,25 @@ class _HomeScreenState extends State<HomeScreen> {
                                       10.widthBox,
 
                                       // const Spacer(),
-                                      OutlinedButton(
-                                        style: OutlinedButton.styleFrom(
-                                          side: const BorderSide(color: Colors.white, width: 1),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 0),
-                                        ),
-                                        onPressed: () {},
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Image.asset(Images.crown, height: 16, color: ColorResources.appColorOrage),
-                                            const SizedBox(width: 6),
-                                            const Text(
-                                              "Be Prime",
-                                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                                      // OutlinedButton(
+                                      //   style: OutlinedButton.styleFrom(
+                                      //     side: const BorderSide(color: Colors.white, width: 1),
+                                      //     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                      //     padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 0),
+                                      //   ),
+                                      //   onPressed: () {},
+                                      //   child: Row(
+                                      //     mainAxisSize: MainAxisSize.min,
+                                      //     children: [
+                                      //       Image.asset(Images.crown, height: 16, color: ColorResources.appColorOrage),
+                                      //       const SizedBox(width: 6),
+                                      //       const Text(
+                                      //         "Be Prime",
+                                      //         style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                                      //       ),
+                                      //     ],
+                                      //   ),
+                                      // ),
                                     ],
                                   ),
 
@@ -168,44 +174,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 16),
 
                 // Categories
-                Consumer<UserProvider>(
-                  builder: (context, details, child) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        "${details.customerModel?.details?.customerName}, What's Your Pick?",
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 120,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      CategoryCardWidget(
-                        title: "Walk-In",
-                        subtitle: "Upto 40% Off",
-                        imagePath: Images.walkInHotel,
-                        borderColor: ColorResources.appColorOrage,
-                      ),
-                      CategoryCardWidget(
-                        title: "Prime Dining",
-                        subtitle: "Min. 25% Off",
-                        imagePath: Images.dinnerTable,
-                        borderColor: ColorResources.appColorBlue,
-                      ),
-                      CategoryCardWidget(
-                        title: "Near Me",
-                        subtitle: "Explore & Dine",
-                        imagePath: Images.nearRestaurant,
-                        borderColor: ColorResources.appColorGreen,
-                      ),
-                    ],
-                  ),
-                ),
+         
+                // const SizedBox(height: 12),
+                // SizedBox(
+                //   height: 120,
+                //   child: Row(
+                //     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                //     children: [
+                //       CategoryCardWidget(
+                //         title: "Walk-In",
+                //         subtitle: "Upto 40% Off",
+                //         imagePath: Images.walkInHotel,
+                //         borderColor: ColorResources.appColorOrage,
+                //       ),
+                //       CategoryCardWidget(
+                //         title: "Prime Dining",
+                //         subtitle: "Min. 25% Off",
+                //         imagePath: Images.dinnerTable,
+                //         borderColor: ColorResources.appColorBlue,
+                //       ),
+                //       CategoryCardWidget(
+                //         title: "Near Me",
+                //         subtitle: "Explore & Dine",
+                //         imagePath: Images.nearRestaurant,
+                //         borderColor: ColorResources.appColorGreen,
+                //       ),
+                //     ],
+                //   ),
+                // ),
 
                 const SizedBox(height: 20),
 
@@ -220,6 +216,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
 
                 const SizedBox(height: 20),
+                Consumer<UserProvider>(
+                  builder: (context, details, child) {
+                    final isLoggedIn = AuthHelper.isLoggedIn(context);
+                    final customerName = details.customerModel?.details?.customerName;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        isLoggedIn && customerName != null 
+                            ? "$customerName, What's Your Pick?"
+                            : "What's Your Pick?",
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                    );
+                  },
+                ),
+                15.heightBox,
 
                 // Restaurants
                 Padding(

@@ -1,10 +1,7 @@
-import 'package:app/provider/auth_provider.dart';
-import 'package:app/ui/screens/auth/login_page.dart';
 import 'package:app/ui/screens/dashboard/dashboard.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -15,14 +12,9 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   navigate() async {
-    var authProvider = Provider.of<AuthProvider>(context, listen: false);
-
     await Future.delayed(Duration(seconds: 1), () {
-      if (authProvider.getCustomerId() != null && authProvider.getToken() != null) {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => Dashboard()));
-      } else {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => LoginPage()));
-      }
+      // Always navigate to Dashboard - login is not mandatory for browsing
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => Dashboard()));
     });
   }
 

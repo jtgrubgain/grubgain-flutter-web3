@@ -77,4 +77,30 @@ class UserProvider extends ChangeNotifier {
 
     return _commonModel;
   }
+
+  Future<CommonModel?> deleteUser(BuildContext context) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _commonModel = null;
+    notifyListeners();
+
+    var data = {'customer_id': Provider.of<AuthProvider>(context, listen: false).getCustomerId()};
+
+    try {
+      final response = await dio.post(AppConstants.deleteUser, data: data);
+
+      if (response.data != null) {
+        _commonModel = CommonModel.fromJson(response.data);
+      }
+
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString();
+      notifyListeners();
+    }
+
+    return _commonModel;
+  }
 }

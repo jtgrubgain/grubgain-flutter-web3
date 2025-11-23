@@ -1,3 +1,4 @@
+import 'package:app/helper/auth_helper.dart';
 import 'package:app/models/retaurant_detail_model.dart';
 import 'package:app/provider/restaurants_provider.dart';
 import 'package:app/ui/screens/order_calulation/order_summary_page.dart';
@@ -128,6 +129,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> with Single
   int get totalAmount => allDishes.fold(0, (sum, dish) => sum + (dish.qty * _getPriceAsInt(dish.price)));
 
   void _increaseQty(MenuList dish) {
+    if (!AuthHelper.requireLogin(context, message: 'Please login to add menu items to your cart.')) {
+      return;
+    }
     setState(() {
       dish.qty = dish.qty + 1;
     });
@@ -140,6 +144,10 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> with Single
   }
 
   Future<void> _uploadBillImage() async {
+    if (!AuthHelper.requireLogin(context, message: 'Please login to upload bill images.')) {
+      return;
+    }
+    
     final ImagePicker picker = ImagePicker();
     try {
       final XFile? image = await picker.pickImage(source: ImageSource.camera);
@@ -185,6 +193,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> with Single
           floatingActionButton: totalItems > 0
               ? GestureDetector(
                   onTap: () {
+                    if (!AuthHelper.requireLogin(context, message: 'Please login to proceed with your order.')) {
+                      return;
+                    }
                     final selectedDishes = allDishes.where((d) => d.qty > 0).toList();
                     Navigator.push(
                       context,

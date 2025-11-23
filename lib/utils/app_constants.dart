@@ -22,6 +22,7 @@ class AppConstants {
   static const String createFeedback = "/create-ticket";
   static const String getTicket = "/get-ticket";
   static const String submitFeedback = "/submit-feedback";
+  static const String deleteUser = "/delete-user";
 
   static const int success200 = 200;
 

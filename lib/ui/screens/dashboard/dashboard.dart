@@ -1,7 +1,10 @@
+import 'package:app/helper/auth_helper.dart';
 import 'package:app/helper/set_notification_bar_color.dart';
 import 'package:app/ui/screens/account/account_screen.dart';
 import 'package:app/ui/screens/homescreen/home_screen.dart';
 import 'package:app/ui/screens/restaurant/restaurant_list_screen.dart';
+import 'package:app/ui/screens/paybill/paybill_screen.dart';
+import 'package:app/ui/screens/feedback/feedback_list_screen.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
@@ -21,9 +24,9 @@ class _DashboardState extends State<Dashboard> {
 
   final List<Widget> _screens = [
     HomeScreen(),
-    const ComingSoonScreen(title: "PRIME"),
+    const PayBillScreen(isOnlyPaid: true),
     HomeScreen(),
-    const ComingSoonScreen(title: "INVESTOR"),
+    const FeedbackListScreen(),
     const AccountScreen()
   ];
 
@@ -36,9 +39,39 @@ class _DashboardState extends State<Dashboard> {
   }
 
   void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+    // Index 0 is Home - no login required
+    // Index 1 is Activity (PayBillScreen) - requires login
+    // Index 2 is empty (for floating button)
+    // Index 3 is Feedback - requires login
+    // Index 4 is Account - requires login
+    
+    if (index == 0) {
+      // Home - no login required
+      setState(() {
+        _selectedIndex = index;
+      });
+    } else if (index == 1) {
+      // Activity - requires login
+      if (AuthHelper.requireLogin(context, message: 'Please login to view your activity and bills.')) {
+        setState(() {
+          _selectedIndex = index;
+        });
+      }
+    } else if (index == 3) {
+      // Feedback - requires login
+      if (AuthHelper.requireLogin(context, message: 'Please login to view and submit feedback.')) {
+        setState(() {
+          _selectedIndex = index;
+        });
+      }
+    } else if (index == 4) {
+      // Account - requires login
+      if (AuthHelper.requireLogin(context, message: 'Please login to access your account.')) {
+        setState(() {
+          _selectedIndex = index;
+        });
+      }
+    }
   }
 
   @override
@@ -50,7 +83,9 @@ class _DashboardState extends State<Dashboard> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantListScreen()));
+          if (AuthHelper.requireLogin(context, message: 'Please login to pay bills.')) {
+            Navigator.push(context, MaterialPageRoute(builder: (context) => RestaurantListScreen()));
+          }
         },
         backgroundColor: Colors.transparent,
         elevation: 6,
@@ -98,16 +133,16 @@ class _DashboardState extends State<Dashboard> {
             label: "HOME",
           ),
           BottomNavigationBarItem(
-            icon: Image.asset(Images.crown, height: 22, color: _selectedIndex == 1 ? selectedColor : Colors.grey),
-            label: "PRIME",
+            icon: Icon(Icons.list_alt, size: 22, color: _selectedIndex == 1 ? selectedColor : Colors.grey),
+            label: "ACTIVITY",
           ),
           const BottomNavigationBarItem(
             icon: Icon(Icons.circle, color: Colors.transparent),
             label: "",
           ),
           BottomNavigationBarItem(
-            icon: Image.asset(Images.sponsor, height: 22, color: _selectedIndex == 3 ? selectedColor : Colors.grey),
-            label: "INVESTOR",
+            icon: Icon(Icons.feedback, size: 22, color: _selectedIndex == 3 ? selectedColor : Colors.grey),
+            label: "FEEDBACK",
           ),
           BottomNavigationBarItem(
             icon: Image.asset(Images.user, height: 22, color: _selectedIndex == 4 ? selectedColor : Colors.grey),
