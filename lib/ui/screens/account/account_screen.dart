@@ -77,18 +77,21 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Image.asset(
-                          Images.mascot,
-                          height: 80,
-                          fit: BoxFit.contain,
+                        Flexible(
+                          child: Image.asset(
+                            Images.mascot,
+                            height: 80,
+                            fit: BoxFit.contain,
+                          ),
                         ),
                         const SizedBox(width: 16),
-                        Image.asset(
-                          Images.appLogoCropped,
-                          height: 80,
-                          fit: BoxFit.contain,
+                        Flexible(
+                          child: Image.asset(
+                            Images.appLogoCropped,
+                            height: 80,
+                            fit: BoxFit.contain,
+                          ),
                         ),
                       ],
                     ),

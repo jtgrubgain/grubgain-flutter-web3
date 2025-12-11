@@ -17,6 +17,7 @@ class Images {
   static const String twitter = "assets/images/twitter.png";
   static const String youtube = "assets/images/youtube.png";
   static const String linkedin = "assets/images/linkedin.png";
+  static const String google = "assets/images/google.png";
   static const String grubgain_app_logo = "assets/images/grubgain_app_logo.jpeg";
   static const String otpVerification = "assets/images/mobile-banking.png";
 }

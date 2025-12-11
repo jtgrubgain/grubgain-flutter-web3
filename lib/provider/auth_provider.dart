@@ -146,4 +146,46 @@ class AuthProvider extends ChangeNotifier {
       }
     });
   }
+
+  VerifyOtpModel? _googleSignInModel;
+  VerifyOtpModel? get googleSignInModel => _googleSignInModel;
+
+  Future<VerifyOtpModel?> googleSignIn({
+    required String email,
+    required String customerName,
+    required String googleId,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _googleSignInModel = null;
+    notifyListeners();
+
+    var data = {
+      'email': email,
+      'customer_name': customerName,
+      'google_id': googleId,
+    };
+
+    try {
+      final response = await dio.post(AppConstants.googleSignIn, data: data);
+
+      if (response.data != null) {
+        _googleSignInModel = VerifyOtpModel.fromJson(response.data);
+
+        if (_googleSignInModel?.token != null) {
+          saveToken(_googleSignInModel!.token!);
+          saveCustomerId(_googleSignInModel!.user!.id.toString());
+        }
+      }
+
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString();
+      notifyListeners();
+    }
+
+    return _googleSignInModel;
+  }
 }

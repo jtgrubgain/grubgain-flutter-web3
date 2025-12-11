@@ -12,7 +12,28 @@
           "package_name": "com.grubgain.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "85021090008-o4c76pn9j781jdl8n9d5p6neqv2s9sn6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.grubgain.app",
+            "certificate_hash": "9c9a584ff6b01036f13d81b870ddc3bfa1e064d9"
+          }
+        },
+        {
+          "client_id": "85021090008-p5h3tjrcc7g34hm244ikrm619vm02l07.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.grubgain.app",
+            "certificate_hash": "898b8e3d1086e8aacb07dae00f41b15e504736cf"
+          }
+        },
+        {
+          "client_id": "85021090008-onqkk6d0vc8bpb9lqlpuufmrm02t6m46.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCBKwJsMEmIcq5iKWzCDEheTZweLJIyMsM"
@@ -20,7 +41,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "85021090008-onqkk6d0vc8bpb9lqlpuufmrm02t6m46.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "85021090008-34svo1emd1rd1lbqfk8ptqmkqllh19da.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.grubgain.app"
+              }
+            }
+          ]
         }
       }
     }

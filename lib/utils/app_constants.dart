@@ -9,6 +9,7 @@ class AppConstants {
   static const String sendOTP = "/send-otp";
   static const String verifyOTP = "/verify-otp";
   static const String registerCustomer = "/register";
+  static const String googleSignIn = "/google-signin";
   static const String fetchProfile = "/fetch-profile";
   static const String updateProfile = "/update-profile";
   static const String restaurantList = "/restaurant-list";
@@ -31,6 +32,8 @@ class AppConstants {
   static const String customerID = "customer_id";
 
   //Razorpay
-  static const String razorpayKeyId = "rzp_test_RbwAWKye2OSvaS";
-  static const String razorpayKeySecret = "wb1b08lntZc21kfocsknCBac";
+  // static const String razorpayKeyId = "rzp_test_RbwAWKye2OSvaS";
+  // static const String razorpayKeySecret = "wb1b08lntZc21kfocsknCBac";
+  static const String razorpayKeyId = "rzp_live_RknJ3wNi3Ud05a";
+  static const String razorpayKeySecret = "tjrK1xj57CNORfaRAF06ERhc";
 }

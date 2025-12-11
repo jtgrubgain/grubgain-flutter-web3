@@ -565,6 +565,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
         billNumber: billNumber,
         orderId: orderId,
         restaurantName: bill.restaurant?.restaurantName,
+        
       );
 
       setState(() => _isLoading = false);

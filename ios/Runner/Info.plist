@@ -55,6 +55,32 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>This app uses your location to fetch nearby restaurants and provide accurate recommendations.</string>
 
+	<!-- Google Sign-In URL Scheme Configuration -->
+	<!-- 
+	IMPORTANT: You need to get the REVERSED_CLIENT_ID from your Firebase project:
+	1. Go to Firebase Console > Authentication > Sign-in method > Google
+	2. Copy the iOS Client ID (format: 123456789-abc.apps.googleusercontent.com)
+	3. Reverse it to get REVERSED_CLIENT_ID (format: com.googleusercontent.apps.abc.123456789)
+	4. Replace the URL scheme below with your actual REVERSED_CLIENT_ID
+	
+	Alternatively, check GoogleService-Info.plist for CLIENT_ID and reverse it.
+	Example: If CLIENT_ID is "123456789-abc.apps.googleusercontent.com"
+	         REVERSED_CLIENT_ID is "com.googleusercontent.apps.abc.123456789"
+	-->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- TODO: Replace with your actual REVERSED_CLIENT_ID from Firebase -->
+				<!-- This is a placeholder - you need to get the actual value from Firebase Console -->
+				<string>com.googleusercontent.apps</string>
+			</array>
+		</dict>
+	</array>
+
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

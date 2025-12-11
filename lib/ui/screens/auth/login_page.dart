@@ -2,10 +2,12 @@ import 'package:app/helper/custom_loder.dart';
 import 'package:app/helper/show_toast.dart';
 import 'package:app/provider/auth_provider.dart';
 import 'package:app/ui/screens/auth/verify_otp_page.dart';
+import 'package:app/ui/screens/dashboard/dashboard.dart';
 import 'package:app/utils/app_constants.dart';
 import 'package:app/utils/color_constant.dart';
 import 'package:app/utils/images.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
 
 class LoginPage extends StatefulWidget {
@@ -186,6 +188,44 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 ),
                               ),
+                              const SizedBox(height: 16),
+
+                              /// Divider with OR
+                              Row(
+                                children: [
+                                  Expanded(child: Divider(color: Colors.grey.shade300)),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                                    child: Text(
+                                      "OR",
+                                      style: TextStyle(fontSize: 14 * textScale, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+                                    ),
+                                  ),
+                                  Expanded(child: Divider(color: Colors.grey.shade300)),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+
+                              /// Google Sign-In Button
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(color: Colors.grey.shade400, width: 1),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    backgroundColor: Colors.white,
+                                  ),
+                                  onPressed: () async {
+                                    signInWithGoogle();
+                                  },
+                                  icon: Image.asset(Images.google, width: 24, height: 24),
+                                  label: Text(
+                                    "Continue with Google",
+                                    style: TextStyle(fontSize: 16 * textScale, fontWeight: FontWeight.w600, color: Colors.black87),
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -211,5 +251,65 @@ class _LoginPageState extends State<LoginPage> {
 
       showErrorSnackBar(context, response?.message, isError: response?.status != AppConstants.success200);
     });
+  }
+
+  Future<void> signInWithGoogle() async {
+    try {
+      CustomLoader.show(context);
+
+      // Initialize Google Sign In
+      // For iOS: The clientId is automatically read from GoogleService-Info.plist
+      // If you need to specify it manually, uncomment and add your iOS client ID:
+      // final GoogleSignIn googleSignIn = GoogleSignIn(
+      //   scopes: ['email', 'profile'],
+      //   clientId: 'YOUR_IOS_CLIENT_ID.apps.googleusercontent.com',
+      // );
+      final GoogleSignIn googleSignIn = GoogleSignIn(
+        scopes: ['email', 'profile'],
+      );
+
+      // Sign out first to ensure fresh sign in
+      await googleSignIn.signOut();
+
+      // Trigger the authentication flow
+      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+
+      if (googleUser == null) {
+        // User cancelled the sign-in
+        CustomLoader.hide(context);
+        return;
+      }
+
+      // Get user details
+      final String email = googleUser.email;
+      final String displayName = googleUser.displayName ?? '';
+      final String googleId = googleUser.id;
+
+      // Call the API
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final response = await authProvider.googleSignIn(
+        email: email,
+        customerName: displayName,
+        googleId: googleId,
+      );
+
+      CustomLoader.hide(context);
+
+      if (response?.status == AppConstants.success200 && response?.token != null) {
+        // Successfully signed in - navigate to dashboard
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const Dashboard()),
+          (route) => false,
+        );
+        showErrorSnackBar(context, response?.message ?? 'Login successful', isError: false);
+      } else {
+        // Show error message
+        showErrorSnackBar(context, response?.message ?? 'Google sign-in failed', isError: true);
+      }
+    } catch (e) {
+      CustomLoader.hide(context);
+      showErrorSnackBar(context, 'Error signing in with Google: ${e.toString()}', isError: true);
+    }
   }
 }
